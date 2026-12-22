@@ -235,13 +235,6 @@
 .h-ag-meal em { flex: none; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; border: 1.5px dashed var(--ink-2); border-radius: 6px; padding: 0 5px; }
 .h-ag-head.is-free + .h-ag-head { margin-top: -4px; }
 
-/* ---- streetcars: last on Today, one quiet strip (the Transit tab has the full board) */
-.h-ttc-mini { display: flex; gap: 8px; min-width: 0; }
-.h-ttc-mi { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 6px; border-radius: 10px; background: var(--paper-2); font-size: 15px; font-weight: 700; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
-.h-ttc-mi small { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); overflow: hidden; text-overflow: ellipsis; }
-.h-ttc-mi > b:last-child { margin-left: auto; font-size: 20px; color: var(--ink); }
-.h-ttc-mi i { font-style: normal; font-size: 11px; font-weight: 800; margin-left: 2px; }
-.h-ttc-mr { flex: none; height: 28px; min-width: 42px; padding: 0 5px; border-radius: 6px; display: grid; place-items: center; background: #DA251D; color: #fff; font-size: 16px; }
 .h-main .h-ttc-slot { margin-top: auto; }
 .h-main--clear .h-agenda, .h-main .h-agenda { min-height: 0; }.h-ag-hol { margin-left: 6px; padding: 2px 8px; border-radius: 6px; background: var(--hot); color: var(--on-hot); font-weight: 800; }
 /* ---- daytime side: the coming days, each with its dinner, under tonight's */

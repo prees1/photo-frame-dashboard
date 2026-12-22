@@ -87,7 +87,7 @@
   // Evenings skip tomorrow: it has its own card on the side. Meeting links ("Video call") aren't shown.
   var LOOK_AHEAD = 3;
   // Heights (px) used to fit the list: main column 552, hero 232, streetcar row 64, gaps 16.
-  var PX = { head: 34, row: 56, small: 40, ongoing: 54, bins: 74, commute: 82, ttc: 52 };
+  var PX = { head: 34, row: 56, small: 40, ongoing: 54, bins: 74, commute: 82, ttc: 80 };
   function multiDay(e) { return !e.allDay && !App.sameDay(e.start, new Date(+e.end - 1)); }
   function where(e) { var p = App.place(e); return p === 'Video call' ? '' : p; }
   // part: 'today' (ongoing + the rest of today), 'days' (the coming days), or both (default).
@@ -213,17 +213,6 @@
           '<small>' + s.at.map(function (d) { return App.fmt.time(d, false); }).join(' · ') + '</small></span>'
           : '<span class="h-ttc-none">None due</span>') +
         '</div>';
-    }).join('') + '</div>';
-  }
-
-  // Streetcars, last and small on Today: one strip, the next car per stop. Tap for the Transit tab.
-  function ttcStrip() {
-    var stops = App.transitNow(), go = commutes();
-    if (!stops.length) return go;
-    return go + '<div class="h-ttc-mini" data-go="transit">' + stops.map(function (s) {
-      var m = s.mins[0];
-      return '<span class="h-ttc-mi"><b class="h-ttc-mr num">' + App.esc(s.route) + '</b>' + App.esc(s.name) + ' <small>' + App.esc(s.toward) + '</small>' +
-        '<b class="num">' + (m == null ? '–' : m === 0 ? 'Due' : m + '<i>min</i>') + '</b></span>';
     }).join('') + '</div>';
   }
 
@@ -356,7 +345,7 @@
     // No next event: the main column drops the hero. Nothing listed either: it's "bare", and
     // what's below gets the room (the streetcars, big; mornings, the meals).
     var clear = !heroHtml, bare = clear && !agendaHtml;
-    var under = ph !== 'morning' ? ttcStrip() : '';
+    var under = ph !== 'morning' ? transit() : '';
     q('.h-main').className = 'h-main' + (clear ? ' h-main--clear' : !agendaHtml ? ' h-main--noag' : '') + (bare ? ' h-main--bare' : '');
     q('.h-hero-slot').innerHTML = heroHtml;
     q('.h-agenda').innerHTML = agendaHtml;
