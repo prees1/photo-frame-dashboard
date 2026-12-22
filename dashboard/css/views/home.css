@@ -129,34 +129,29 @@
 /* Next event but nothing after it: the streetcars sit right under the card. */
 .h-main--noag { grid-template-rows: 232px auto; }
 .h-main--noag .h-agenda { display: none; }
-/* Nothing left today: streetcars first, then tomorrow's list (if any). */
+/* No "next up" card: the look-ahead takes its room, the streetcars stay at the bottom. */
 .h-main--clear { display: flex; flex-direction: column; }
 .h-main--clear .h-hero-slot { display: none; }
-.h-main--clear .h-ttc-slot { order: -1; }
-.h-main--clear .h-ttc { grid-auto-flow: row; grid-auto-columns: auto; }
-.h-main--clear .h-ttc-s { height: 84px; padding: 0 22px 0 14px; gap: 16px; }
-.h-main--clear .h-ttc-r { height: 56px; min-width: 80px; font-size: 32px; }
-.h-main--clear .h-ttc-n b { font-size: 26px; }
-.h-main--clear .h-ttc-t b { font-size: 44px; }
-.h-main--clear .h-ttc-t small { font-size: 16px; }
 .h-main--clear .h-agenda { flex: 1; }
+
+/* ---- look-ahead: ongoing multi-day events, then smaller rows for the next days */
+.h-on-list { display: flex; flex-direction: column; gap: 6px; }
+.h-on {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  width: 100%; min-height: 48px; padding: 0 16px 0 0; text-align: left; border-radius: 12px;
+  background: rgb(var(--c-rgb) / .14);
+}
+.h-on-tag { align-self: stretch; display: flex; align-items: center; padding-left: 14px; border-radius: 12px 0 0 12px; background: var(--c); color: var(--c-ink); font-size: 17px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+.h-on-tag small { font-size: 12px; margin-left: 3px; }
+.h-on-n { font-size: 21px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The "until" end is the point here, so it doesn't shrink first. */
+.h-on-m { font-size: 15px; font-weight: 800; color: var(--ink-2); white-space: nowrap; }
+.h-ag--sm { min-height: 40px; }
+.h-ag--sm .h-ag-t { font-size: 21px; }
+.h-ag--sm .h-ag-t small { font-size: 11px; }
+.h-ag--sm .h-ag-n { font-size: 19px; font-weight: 600; }
+.h-ag--sm.is-allday .h-ag-t { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 /* Nothing listed at all: every direction at the nearby stops fills the column (js board()).
-   Mornings: the meals do. */
-.h-main--bare .h-agenda { display: none; }
-.h-main--bare .h-ttc-slot { flex: 1; min-height: 0; }
-.h-main--bare .h-meals { flex: 1; }
-.h-board { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
-.h-bd-place { display: flex; flex-direction: column; gap: 8px; flex: 1 1 0; min-height: 0; }
-.h-bd-lines { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 10px; }
-.h-bd-line { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: var(--r-s); background: var(--card); min-width: 0; min-height: 0; overflow: hidden; }
-.h-bd-line > small { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.h-bd-next { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.h-bd-next > b { font-size: 36px; line-height: 1; }
-.h-bd-next i { font-style: normal; font-size: 15px; font-weight: 800; margin-left: 3px; }
-.h-bd-next span { margin-left: auto; font-size: 14px; font-weight: 700; color: var(--mute); white-space: nowrap; }
-.h-bd-r { flex: none; height: 40px; min-width: 58px; padding: 0 6px; border-radius: 8px; display: grid; place-items: center; background: #DA251D; color: #fff; font-size: 23px; }
-.h-bd-r.is-night { background: #1D4F91; }
-.h-bd-none { font-size: 19px; color: var(--mute); }
 
 .h-wx-stale { font-family: var(--sans); font-size: var(--fs-min); color: var(--mute); }
 
@@ -230,11 +225,30 @@
 .h-dinner span { font-size: 18px; line-height: 1.3; color: var(--on-solid-2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .h-dinner.is-warn span { color: var(--warn-on-solid); }
 .h-dinner:active, .h-prep:active { transform: scale(.985); }
-.h-soon-row em { flex: none; margin-left: auto; font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; border: 2px dashed var(--ink-2); border-radius: 8px; padding: 2px 7px; }
-.h-week { display: flex; flex-direction: column; gap: 6px; }
-.h-soon { display: flex; flex-direction: column; }
-.h-soon-row { display: flex; align-items: baseline; gap: 12px; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--line); width: 100%; min-width: 0; }
-.h-soon-row:first-child { border-top: 0; }
-.h-soon-row b { flex: none; width: 104px; font-size: 15px; font-weight: 800; font-stretch: 75%; letter-spacing: .07em; text-transform: uppercase; color: var(--mute); }
-.h-soon-row span { font-size: 19px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.h-soon-row i { font-weight: 400; color: var(--mute); }
+/* Each coming day's dinner, at the end of its heading */
+.h-ag-head .label i { font-style: normal; font-weight: 700; color: var(--mute); text-transform: none; letter-spacing: 0; }
+.h-ag-head .h-more { margin-left: auto; }
+.h-ag-meal { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 60%; margin: -4px 0 -4px auto; padding: 3px 10px; border-radius: 999px; background: var(--paper-2); font-size: 15px; font-weight: 700; color: var(--ink); }
+.h-more + .h-ag-meal { margin-left: 0; }
+.h-ag-meal span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-ag-meal.is-none { background: none; color: var(--mute); font-weight: 600; font-style: italic; }
+.h-ag-meal em { flex: none; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; border: 1.5px dashed var(--ink-2); border-radius: 6px; padding: 0 5px; }
+.h-ag-head.is-free + .h-ag-head { margin-top: -4px; }
+
+/* ---- streetcars: last on Today, one quiet strip (the Transit tab has the full board) */
+.h-ttc-mini { display: flex; gap: 8px; min-width: 0; }
+.h-ttc-mi { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 6px; border-radius: 10px; background: var(--paper-2); font-size: 15px; font-weight: 700; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
+.h-ttc-mi small { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); overflow: hidden; text-overflow: ellipsis; }
+.h-ttc-mi > b:last-child { margin-left: auto; font-size: 20px; color: var(--ink); }
+.h-ttc-mi i { font-style: normal; font-size: 11px; font-weight: 800; margin-left: 2px; }
+.h-ttc-mr { flex: none; height: 28px; min-width: 42px; padding: 0 5px; border-radius: 6px; display: grid; place-items: center; background: #DA251D; color: #fff; font-size: 16px; }
+.h-main .h-ttc-slot { margin-top: auto; }
+.h-main--clear .h-agenda, .h-main .h-agenda { min-height: 0; }.h-ag-hol { margin-left: 6px; padding: 2px 8px; border-radius: 6px; background: var(--hot); color: var(--on-hot); font-weight: 800; }
+/* ---- daytime side: the coming days, each with its dinner, under tonight's */
+.h-days { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; }
+.h-days .h-ag-head { flex-wrap: wrap; row-gap: 6px; }
+.h-days .h-ag-meal { flex-basis: 100%; max-width: 100%; margin: 0; justify-content: flex-start; }
+.h-days .h-ag-t { font-size: 19px; }
+.h-days .h-ag { grid-template-columns: 92px minmax(0, 1fr) auto; }
+.home--day .h-side { grid-template-rows: auto minmax(0, 1fr); }
+.home--day .h-dinner { min-height: 150px; }

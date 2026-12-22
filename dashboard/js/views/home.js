@@ -79,36 +79,112 @@
       '</div>' + big + '</button>';
   }
 
-  // The rest of today as one list (what's on now, then what's after the hero's event). When the
-  // day is done it shows tomorrow instead.
-  var AGENDA_ROWS = 4;
-  function agenda() {
-    var now = App.now(), next = App.nextEvent(), bins = App.binsTomorrow();
+  // Under "Next up": what's on over the next few days, fitted to the room there.
+  //   Ongoing:      events that run over several days and are on now or later today, once each
+  //                 ("Now · until Wednesday 2:00 PM"), never as "Later today".
+  //   Later today:  the rest of today (Tonight in the evening).
+  //   Then:         the next 3 days, one small row per event, days with nothing left out.
+  // Evenings skip tomorrow: it has its own card on the side. Meeting links ("Video call") aren't shown.
+  var LOOK_AHEAD = 3;
+  // Heights (px) used to fit the list: main column 552, hero 232, streetcar row 64, gaps 16.
+  var PX = { head: 34, row: 56, small: 40, ongoing: 54, bins: 74, commute: 82, ttc: 52 };
+  function multiDay(e) { return !e.allDay && !App.sameDay(e.start, new Date(+e.end - 1)); }
+  function where(e) { var p = App.place(e); return p === 'Video call' ? '' : p; }
+  // part: 'today' (ongoing + the rest of today), 'days' (the coming days), or both (default).
+  // Daytime splits them: today under Next up, the coming days on the side under tonight's dinner.
+  var SIDE_DAYS = { dinner: 296, none: 404 };
+  function agenda(clear, part) {
+    var now = App.now(), today = App.dayStart(now), next = App.nextEvent(), bins = App.binsTomorrow(), ph = phase();
     var keep = function (e) { return !App.isBinReminder(e); };
-    // Evenings with a dinner hero: the next event is listed here instead, and tomorrow has its own card.
-    var evening = phase() === 'evening', inHero = evening && App.dinnerOn(App.dayStart(now)) ? null : next;
-    var list = App.timedOn(now).filter(function (e) { return e.end > now && e !== inHero && keep(e); });
-    var head = evening ? 'Tonight' : 'Later today', day = now;
-    if (!list.length && !next && !evening) { day = App.addDays(App.dayStart(now), 1); list = App.timedOn(day).filter(keep); head = 'Tomorrow'; }
-    // The TTC and commute cards sit under the agenda, except in the morning (they're in the side column).
-    var under = phase() === 'morning' ? 0 : (App.transitNow().length ? 1 : 0) + (App.commutes().length ? 1 : 0);
-    var rows = Math.max(1, AGENDA_ROWS - (bins.length ? 1 : 0) - under);
-    var shown = list.slice(0, rows), more = list.length - shown.length;
-    // Nothing to list: no heading and no "nothing" line, just the bins (if it's bin night).
-    if (!shown.length) return binBar(bins);
-    // "+N more" sits at the end of the heading: under the list it was cut off on busy days.
-    return binBar(bins) + '<div class="h-ag-head"><span class="label">' + head + '</span>' +
-      (more > 0 ? '<button class="h-more" data-day="' + (+App.dayStart(day)) + '">+' + more + ' more</button>' : '') + '</div>' +
-      ('<div class="h-ag-list" style="' + App.calStyle() + '">' + shown.map(function (e) {
-        var cur = e.start <= now;
-        return '<button class="h-ag' + (cur ? ' is-now' : '') + '" data-ev="' + e.id + '">' +
-          '<span class="h-ag-t num">' + (cur ? 'Now' : App.fmt.time(e.start, false) + '<small>' + App.fmt.ampm(e.start) + '</small>') + '</span>' +
-          '<span class="h-ag-n">' + App.esc(e.title) + '</span>' +
-          '<span class="h-ag-m">' + (cur ? App.untilText(e) : App.fmt.mins((e.end - e.start) / 60000)) + (App.place(e) ? ' · ' + App.esc(App.place(e)) : '') + '</span>' +
-          '</button>';
-      }).join('') + '</div>');
+    var evening = ph === 'evening', inHero = evening && App.dinnerOn(today) ? null : next;
+    var room = part === 'days' ? SIDE_DAYS[App.dinnerOn(today) || App.prepOn(today) ? 'dinner' : 'none'] :
+      (clear ? 552 : 552 - 232 - 16) -
+      (ph === 'morning' ? 0 : (App.transitNow().length ? PX.ttc : 0) + (App.commutes().length ? PX.commute : 0)) -
+      (bins.length ? PX.bins : 0);
+
+    var ongoing = part === 'days' ? [] : App.timedOn(now).filter(function (e) { return multiDay(e) && e.end > now && e !== inHero && keep(e); });
+    var groups = [{
+      day: today, head: evening ? 'Tonight' : 'Later today', hol: App.holiday(today), big: true,
+      list: App.timedOn(now).filter(function (e) { return !multiDay(e) && e.end > now && e !== inHero && keep(e); })
+    }];
+    if (part === 'days') groups = [];
+    for (var i = evening ? 2 : 1; part !== 'today' && i <= LOOK_AHEAD; i++) {
+      var d = App.addDays(today, i), d1 = App.addDays(d, 1);
+      // Each event once: on the day it starts (an all-day or multi-day one isn't repeated after).
+      var starts = function (e) { return e.start >= d && e.start < d1 && keep(e); };
+      groups.push({
+        day: d, head: App.fmt.rel(d) + ' · ' + App.fmt.monthShort(d) + ' ' + d.getDate(), hol: App.holiday(d), always: true, meal: true, mealPx: part === 'days' ? 32 : 0,
+        list: App.allDayOn(d).filter(starts).concat(App.timedOn(d).filter(starts))
+      });
+    }
+
+    var html = '', used = 0;
+    var cal = ' style="' + App.calStyle() + '"';
+    if (ongoing.length) {
+      var on = [];
+      ongoing.forEach(function (e) {
+        if (used + PX.ongoing > room) return;
+        used += PX.ongoing;
+        var started = e.start <= now;
+        on.push('<button class="h-on" data-ev="' + e.id + '">' +
+          '<span class="h-on-tag">' + (started ? 'Now' : App.fmt.time(e.start, false) + '<small>' + App.fmt.ampm(e.start) + '</small>') + '</span>' +
+          '<span class="h-on-n">' + App.esc(e.title) + '</span>' +
+          '<span class="h-on-m">' + App.untilText(e) + (where(e) ? ' · ' + App.esc(where(e)) : '') + '</span></button>');
+      });
+      if (on.length) html += '<div class="h-on-list"' + cal + '>' + on.join('') + '</div>';
+    }
+    // Every coming day keeps its heading (and dinner), so room for those is set aside first.
+    groups = groups.filter(function (g) { return g.always || g.list.length; });
+    var heads = groups.reduce(function (n, g) { return n + PX.head + (g.mealPx || 0); }, 0);
+    groups.forEach(function (g) {
+      var h = g.big ? PX.row : PX.small, fit = 0;
+      heads -= PX.head + (g.mealPx || 0);
+      used += g.mealPx || 0;
+      if (!g.always && used + PX.head + h + heads > room) return;
+      used += PX.head;
+      while (fit < g.list.length && used + h + heads <= room) { used += h; fit++; }
+      var more = g.list.length - fit;
+      html += '<div class="h-ag-head' + (g.list.length ? '' : ' is-free') + '"><span class="label">' + App.esc(g.head) +
+        (g.hol ? ' <b class="h-ag-hol">' + App.esc(g.hol) + '</b>' : '') +
+        (g.list.length ? '' : ' <i>· nothing on</i>') + '</span>' +
+        (more > 0 ? '<button class="h-more" data-day="' + (+g.day) + '">+' + more + ' more</button>' : '') +
+        (g.meal ? dinnerTag(g.day) : '') + '</div>' +
+        (fit ? '<div class="h-ag-list"' + cal + '>' + g.list.slice(0, fit).map(function (e) {
+          return g.big ? todayRow(e, now) : laterRow(e);
+        }).join('') + '</div>' : '');
+    });
+    return (part === 'days' ? '' : binBar(bins)) + html;
   }
 
+  // A day's dinner, on its heading in the look-ahead. Tap for the meal.
+  function dinnerTag(day) {
+    var dn = App.dinnerOn(day), prep = App.prepOn(day);
+    return '<button class="h-ag-meal' + (dn ? '' : ' is-none') + '" data-meal-day="' + (+day) + '">' + App.icon('utensils', 16) +
+      '<span>' + (dn ? App.esc(dn.name) : App.planned(day) ? 'No dinner' : 'Not planned') + '</span>' +
+      (prep ? '<em>Prep</em>' : '') + '</button>';
+  }
+
+  // Today: big time, title, then length (or "until" for what's on now) and place.
+  function todayRow(e, now) {
+    var cur = e.start <= now;
+    return '<button class="h-ag' + (cur ? ' is-now' : '') + '" data-ev="' + e.id + '">' +
+      '<span class="h-ag-t num">' + (cur ? 'Now' : App.fmt.time(e.start, false) + '<small>' + App.fmt.ampm(e.start) + '</small>') + '</span>' +
+      '<span class="h-ag-n">' + App.esc(e.title) + '</span>' +
+      '<span class="h-ag-m">' + (cur ? App.untilText(e) : App.fmt.mins((e.end - e.start) / 60000)) + (where(e) ? ' · ' + App.esc(where(e)) : '') + '</span>' +
+      '</button>';
+  }
+
+  // The next days: smaller rows. All-day and multi-day events say so.
+  function laterRow(e) {
+    var span = e.allDay ? Math.round((App.dayStart(e.end) - App.dayStart(e.start)) / 864e5) : 0;
+    var t = e.allDay ? 'All day' : App.fmt.time(e.start, false) + '<small>' + App.fmt.ampm(e.start) + '</small>';
+    var meta = e.allDay ? (span > 1 ? span + ' days' : '') : multiDay(e) ? App.untilText(e) : '';
+    if (where(e)) meta += (meta ? ' · ' : '') + App.esc(where(e));
+    return '<button class="h-ag h-ag--sm' + (e.allDay ? ' is-allday' : '') + '" data-ev="' + e.id + '">' +
+      '<span class="h-ag-t num">' + t + '</span>' +
+      '<span class="h-ag-n">' + App.esc(e.title) + '</span>' +
+      '<span class="h-ag-m">' + meta + '</span></button>';
+  }
   // Weekday mornings: when each person has to leave, counting down.
   function commutes() {
     var list = App.commutes();
@@ -140,22 +216,14 @@
     }).join('') + '</div>';
   }
 
-  // Nothing on the calendar: every direction at the nearby stops (the Transit tab, compact).
-  // Falls back to the usual stop cards when there's no "transitBoard".
-  function board() {
-    var b = App.transitBoard && App.transitBoard(3);
-    if (!b || !b.length) return transit();
-    function badge(r) { return '<b class="h-bd-r num' + (/^3\d\d$/.test(r) ? ' is-night' : '') + '">' + App.esc(r) + '</b>'; }
-    return commutes() + '<div class="h-board" data-go="transit">' + b.map(function (p) {
-      return '<div class="h-bd-place" style="flex-grow:' + Math.ceil(p.lines.length / 2) + '"><div class="label">' + App.esc(p.name) + '</div><div class="h-bd-lines">' +
-        p.lines.map(function (l) {
-          var a = l.next[0];
-          return '<div class="h-bd-line"><small>' + App.esc(l.toward) + (l.street ? ' · ' + App.esc(l.street) : '') + '</small>' +
-            (a ? '<div class="h-bd-next">' + badge(a.route) + '<b class="num">' + (a.mins === 0 ? 'Due' : a.mins + '<i>min</i>') + '</b>' +
-              '<span class="num">' + l.next.slice(1).map(function (x) { return App.fmt.time(x.at, false); }).join(' · ') + '</span></div>'
-              : '<div class="h-bd-none serif"><i>None you can catch</i></div>') +
-            '</div>';
-        }).join('') + '</div></div>';
+  // Streetcars, last and small on Today: one strip, the next car per stop. Tap for the Transit tab.
+  function ttcStrip() {
+    var stops = App.transitNow(), go = commutes();
+    if (!stops.length) return go;
+    return go + '<div class="h-ttc-mini" data-go="transit">' + stops.map(function (s) {
+      var m = s.mins[0];
+      return '<span class="h-ttc-mi"><b class="h-ttc-mr num">' + App.esc(s.route) + '</b>' + App.esc(s.name) + ' <small>' + App.esc(s.toward) + '</small>' +
+        '<b class="num">' + (m == null ? '–' : m === 0 ? 'Due' : m + '<i>min</i>') + '</b></span>';
     }).join('') + '</div>';
   }
 
@@ -185,17 +253,6 @@
         (r && r.totalMinutes && !r.reheat ? '<small>' + App.fmt.mins(r.totalMinutes) + ' to make</small>' : '') +
         (line ? '<span>' + App.esc(line) + '</span>' : '') + '</button>'
         : '<div class="h-free serif"><i>' + (App.planned(today) ? 'No dinner planned' : 'No meal plan yet') + '</i></div>');
-  }
-
-  // The next three dinners.
-  function comingUp() {
-    var today = App.dayStart(App.now());
-    return '<div class="label">Coming up</div><div class="h-soon">' + [1, 2, 3].map(function (i) {
-      var d = App.addDays(today, i), dn = App.dinnerOn(d);
-      return '<button class="h-soon-row" data-meal-day="' + (+d) + '">' +
-        '<b>' + App.fmt.rel(d) + '</b><span>' + (dn ? App.esc(dn.name) : '<i class="serif">' + (App.planned(d) ? 'No dinner' : 'Not planned') + '</i>') + '</span>' +
-        (App.prepOn(d) ? '<em>Prep</em>' : '') + '</button>';
-    }).join('') + '</div>';
   }
 
   // ------------------------------------------------------------ time of day
@@ -281,7 +338,7 @@
       // Same grid, different blocks per time of day.
       var side = ph === 'morning' ? '<div class="h-out card"></div>'
         : ph === 'evening' ? '<div class="h-tm card"></div>'
-          : '<div class="h-meals card"></div><div class="h-week card"></div>';
+          : '<div class="h-meals card"></div><div class="h-days card"></div>';
       el.firstChild.className = 'home home--' + ph;
       el.firstChild.innerHTML =
         '<div class="h-clock" data-go="calendar"></div>' +
@@ -293,18 +350,20 @@
     var q = function (s) { return el.querySelector(s); };
     q('.h-clock').innerHTML = clock();
     q('.h-weather').innerHTML = weather();
-    var heroHtml = ph === 'evening' ? dinnerHero() : hero(), agendaHtml = agenda();
+    var heroHtml = ph === 'evening' ? dinnerHero() : hero(), split = ph === 'day' && !!heroHtml;
+    // Daytime with a Next up card: the coming days go on the side. Without one, the main column has the room.
+    var agendaHtml = agenda(!heroHtml, split ? 'today' : '');
     // No next event: the main column drops the hero. Nothing listed either: it's "bare", and
     // what's below gets the room (the streetcars, big; mornings, the meals).
     var clear = !heroHtml, bare = clear && !agendaHtml;
-    var under = ph !== 'morning' ? (bare ? board() : transit()) : bare ? '<div class="h-meals card">' + meals() + '</div><div class="h-week card">' + comingUp() + '</div>' : '';
+    var under = ph !== 'morning' ? ttcStrip() : '';
     q('.h-main').className = 'h-main' + (clear ? ' h-main--clear' : !agendaHtml ? ' h-main--noag' : '') + (bare ? ' h-main--bare' : '');
     q('.h-hero-slot').innerHTML = heroHtml;
     q('.h-agenda').innerHTML = agendaHtml;
     q('.h-ttc-slot').innerHTML = under;
     if (ph === 'morning') q('.h-out').innerHTML = outTheDoor();
     else if (ph === 'evening') q('.h-tm').innerHTML = tomorrowCard();
-    else { q('.h-meals').innerHTML = meals(); q('.h-week').innerHTML = comingUp(); }
+    else { q('.h-meals').innerHTML = meals(); q('.h-days').innerHTML = split ? agenda(false, 'days') : ''; q('.h-days').style.display = split ? '' : 'none'; q('.h-side').style.gridTemplateRows = split ? '' : 'minmax(0, 1fr)'; }
   }
   App.homePhase = phase;
 
