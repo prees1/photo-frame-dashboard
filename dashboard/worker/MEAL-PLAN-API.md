@@ -9,7 +9,7 @@ week to the Worker; the frame shows it within 5 minutes. Nothing is redeployed.
 |---|---|
 | Base URL | `https://home-dashboard.<account>.workers.dev` (the household's Worker) |
 | Auth | `Authorization: Bearer <PLAN_TOKEN>` on every request |
-| Cloudflare Access | If Access is on (see SETUP.md), also `CF-Access-Client-Id` and `CF-Access-Client-Secret` from the agent's own service token. Without them Cloudflare answers with its sign-in page (a redirect), not the Worker |
+| Cloudflare Access | Not needed: `/api/meal-plan` has its own Access application with a Bypass policy, so the Bearer token is the only check. If you get a 302 to a sign-in page, that bypass is missing (see SETUP.md) |
 | Body | `Content-Type: application/json`, at most 256 KB |
 
 `PLAN_TOKEN` is a Worker secret. It only reads and writes meal plans: it can't open the dashboard

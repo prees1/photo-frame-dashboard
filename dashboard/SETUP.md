@@ -132,8 +132,11 @@ Access sits in front of the whole `workers.dev` address, on top of the `ACCESS_K
   Access, or the frame shows "Can't reach the dashboard" until it has it.
 - **This PC:** a second token, "dev", saved with `tools\set-access-token.ps1 -Dev`, so `npm run dev`
   still gets live data through the Worker.
-- **The meal-planning agent** calls `/api/meal-plan` and needs its own service token: it sends
-  `CF-Access-Client-Id` and `CF-Access-Client-Secret` alongside its `Authorization` header.
+- **The meal-planning agent** calls `/api/meal-plan` with only its `PLAN_TOKEN` (its runtime can't
+  send several stored credentials in one request). A second Access application covers just that
+  path, host `home-dashboard.<subdomain>.workers.dev`, path `api/meal-plan`, with one policy:
+  **Bypass**, include **Everyone**. Put that policy on this application, not the main one: on the
+  main one it switches Access off for the whole site. Policy changes take about a minute to apply.
 - **Undo:** disable Access on the same settings page. Revoke a token under Service auth.
 
 ### The frame (MQQC/SciShion P200, Android 6)
