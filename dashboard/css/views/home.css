@@ -122,7 +122,41 @@
 .h-ag.is-now .h-ag-t { font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--c); }
 .h-ag.is-now + .h-ag { border-top-color: transparent; }
 .h-free { font-size: 21px; color: var(--mute); padding: 6px 2px; line-height: 1.1; }
-.h-more { min-height: 36px; font-size: 16px; font-weight: 800; font-stretch: 75%; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); text-align: left; padding: 0 12px; }
+.h-ag-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; }
+.h-more { min-height: 30px; margin: -4px 0; font-size: 15px; font-weight: 800; font-stretch: 75%; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); padding: 0 12px; border-radius: 999px; background: var(--paper-2); }
+
+/* ---- main column without a "next up" card */
+/* Next event but nothing after it: the streetcars sit right under the card. */
+.h-main--noag { grid-template-rows: 232px auto; }
+.h-main--noag .h-agenda { display: none; }
+/* Nothing left today: streetcars first, then tomorrow's list (if any). */
+.h-main--clear { display: flex; flex-direction: column; }
+.h-main--clear .h-hero-slot { display: none; }
+.h-main--clear .h-ttc-slot { order: -1; }
+.h-main--clear .h-ttc { grid-auto-flow: row; grid-auto-columns: auto; }
+.h-main--clear .h-ttc-s { height: 84px; padding: 0 22px 0 14px; gap: 16px; }
+.h-main--clear .h-ttc-r { height: 56px; min-width: 80px; font-size: 32px; }
+.h-main--clear .h-ttc-n b { font-size: 26px; }
+.h-main--clear .h-ttc-t b { font-size: 44px; }
+.h-main--clear .h-ttc-t small { font-size: 16px; }
+.h-main--clear .h-agenda { flex: 1; }
+/* Nothing listed at all: every direction at the nearby stops fills the column (js board()).
+   Mornings: the meals do. */
+.h-main--bare .h-agenda { display: none; }
+.h-main--bare .h-ttc-slot { flex: 1; min-height: 0; }
+.h-main--bare .h-meals { flex: 1; }
+.h-board { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.h-bd-place { display: flex; flex-direction: column; gap: 8px; flex: 1 1 0; min-height: 0; }
+.h-bd-lines { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 10px; }
+.h-bd-line { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: var(--r-s); background: var(--card); min-width: 0; min-height: 0; overflow: hidden; }
+.h-bd-line > small { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-bd-next { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.h-bd-next > b { font-size: 36px; line-height: 1; }
+.h-bd-next i { font-style: normal; font-size: 15px; font-weight: 800; margin-left: 3px; }
+.h-bd-next span { margin-left: auto; font-size: 14px; font-weight: 700; color: var(--mute); white-space: nowrap; }
+.h-bd-r { flex: none; height: 40px; min-width: 58px; padding: 0 6px; border-radius: 8px; display: grid; place-items: center; background: #DA251D; color: #fff; font-size: 23px; }
+.h-bd-r.is-night { background: #1D4F91; }
+.h-bd-none { font-size: 19px; color: var(--mute); }
 
 .h-wx-stale { font-family: var(--sans); font-size: var(--fs-min); color: var(--mute); }
 

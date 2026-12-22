@@ -57,13 +57,8 @@
 
   function hero() {
     var e = App.nextEvent(), now = App.now();
-    if (!e) {
-      // Tomorrow's events are listed in the agenda underneath.
-      return '<div class="h-hero h-hero--empty" data-go="calendar">' +
-        '<div class="label label--light">Rest of today</div>' +
-        '<div class="h-hero-title serif">Nothing else scheduled.<br><i>Enjoy the quiet.</i></div>' +
-        '</div>';
-    }
+    // Nothing left today: no card at all; paint() gives the room to what's below.
+    if (!e) return '';
     var mins = (e.start - now) / 60000;
     var leave = (App.leaveBy(e) - now) / 60000;
     var big = mins < 100
@@ -99,16 +94,19 @@
     var under = phase() === 'morning' ? 0 : (App.transitNow().length ? 1 : 0) + (App.commutes().length ? 1 : 0);
     var rows = Math.max(1, AGENDA_ROWS - (bins.length ? 1 : 0) - under);
     var shown = list.slice(0, rows), more = list.length - shown.length;
-    return binBar(bins) + '<div class="label">' + head + '</div>' +
-      (shown.length ? '<div class="h-ag-list" style="' + App.calStyle() + '">' + shown.map(function (e) {
+    // Nothing to list: no heading and no "nothing" line, just the bins (if it's bin night).
+    if (!shown.length) return binBar(bins);
+    // "+N more" sits at the end of the heading: under the list it was cut off on busy days.
+    return binBar(bins) + '<div class="h-ag-head"><span class="label">' + head + '</span>' +
+      (more > 0 ? '<button class="h-more" data-day="' + (+App.dayStart(day)) + '">+' + more + ' more</button>' : '') + '</div>' +
+      ('<div class="h-ag-list" style="' + App.calStyle() + '">' + shown.map(function (e) {
         var cur = e.start <= now;
         return '<button class="h-ag' + (cur ? ' is-now' : '') + '" data-ev="' + e.id + '">' +
           '<span class="h-ag-t num">' + (cur ? 'Now' : App.fmt.time(e.start, false) + '<small>' + App.fmt.ampm(e.start) + '</small>') + '</span>' +
           '<span class="h-ag-n">' + App.esc(e.title) + '</span>' +
           '<span class="h-ag-m">' + (cur ? App.untilText(e) : App.fmt.mins((e.end - e.start) / 60000)) + (App.place(e) ? ' · ' + App.esc(App.place(e)) : '') + '</span>' +
           '</button>';
-      }).join('') + '</div>' : '<div class="h-free serif"><i>Nothing else</i> on the calendar</div>') +
-      (more > 0 ? '<button class="h-more" data-day="' + (+App.dayStart(day)) + '">+' + more + ' more</button>' : '');
+      }).join('') + '</div>');
   }
 
   // Weekday mornings: when each person has to leave, counting down.
@@ -139,6 +137,25 @@
           '<small>' + s.at.map(function (d) { return App.fmt.time(d, false); }).join(' · ') + '</small></span>'
           : '<span class="h-ttc-none">None due</span>') +
         '</div>';
+    }).join('') + '</div>';
+  }
+
+  // Nothing on the calendar: every direction at the nearby stops (the Transit tab, compact).
+  // Falls back to the usual stop cards when there's no "transitBoard".
+  function board() {
+    var b = App.transitBoard && App.transitBoard(3);
+    if (!b || !b.length) return transit();
+    function badge(r) { return '<b class="h-bd-r num' + (/^3\d\d$/.test(r) ? ' is-night' : '') + '">' + App.esc(r) + '</b>'; }
+    return commutes() + '<div class="h-board" data-go="transit">' + b.map(function (p) {
+      return '<div class="h-bd-place" style="flex-grow:' + Math.ceil(p.lines.length / 2) + '"><div class="label">' + App.esc(p.name) + '</div><div class="h-bd-lines">' +
+        p.lines.map(function (l) {
+          var a = l.next[0];
+          return '<div class="h-bd-line"><small>' + App.esc(l.toward) + (l.street ? ' · ' + App.esc(l.street) : '') + '</small>' +
+            (a ? '<div class="h-bd-next">' + badge(a.route) + '<b class="num">' + (a.mins === 0 ? 'Due' : a.mins + '<i>min</i>') + '</b>' +
+              '<span class="num">' + l.next.slice(1).map(function (x) { return App.fmt.time(x.at, false); }).join(' · ') + '</span></div>'
+              : '<div class="h-bd-none serif"><i>None you can catch</i></div>') +
+            '</div>';
+        }).join('') + '</div></div>';
     }).join('') + '</div>';
   }
 
@@ -276,9 +293,15 @@
     var q = function (s) { return el.querySelector(s); };
     q('.h-clock').innerHTML = clock();
     q('.h-weather').innerHTML = weather();
-    q('.h-hero-slot').innerHTML = ph === 'evening' ? dinnerHero() : hero();
-    q('.h-agenda').innerHTML = agenda();
-    q('.h-ttc-slot').innerHTML = ph === 'morning' ? '' : transit();
+    var heroHtml = ph === 'evening' ? dinnerHero() : hero(), agendaHtml = agenda();
+    // No next event: the main column drops the hero. Nothing listed either: it's "bare", and
+    // what's below gets the room (the streetcars, big; mornings, the meals).
+    var clear = !heroHtml, bare = clear && !agendaHtml;
+    var under = ph !== 'morning' ? (bare ? board() : transit()) : bare ? '<div class="h-meals card">' + meals() + '</div><div class="h-week card">' + comingUp() + '</div>' : '';
+    q('.h-main').className = 'h-main' + (clear ? ' h-main--clear' : !agendaHtml ? ' h-main--noag' : '') + (bare ? ' h-main--bare' : '');
+    q('.h-hero-slot').innerHTML = heroHtml;
+    q('.h-agenda').innerHTML = agendaHtml;
+    q('.h-ttc-slot').innerHTML = under;
     if (ph === 'morning') q('.h-out').innerHTML = outTheDoor();
     else if (ph === 'evening') q('.h-tm').innerHTML = tomorrowCard();
     else { q('.h-meals').innerHTML = meals(); q('.h-week').innerHTML = comingUp(); }
