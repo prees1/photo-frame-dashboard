@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   var D = window.DATA;
+  var COOKING = 40 * 60; // seconds without a touch before a recipe gives way to the idle screen
   var V = { el: null, sel: null }; // sel: { type: 'dinner' | 'prep', day: Date }
 
   // ------------------------------------------------------------ formatting
@@ -70,6 +71,33 @@
     }).join('');
   }
 
+  // ------------------------------------------------------------ recipe as a table
+  // Ingredients down the side, steps left to right; a step's cell spans the rows it combines
+  // (the "tabular recipe notation" of Cooking for Engineers and recipetables.com).
+  // r.table.make is the last step; its `with` holds ingredient positions and earlier steps.
+  function depth(s) {
+    return typeof s === 'number' ? 0 : 1 + Math.max.apply(null, s.with.map(depth));
+  }
+  function recipeTable(r) {
+    var rows = [], cols = depth(r.table.make);
+    // Column 0 is the ingredient; a step sits right after its deepest input and reaches to `end`,
+    // the column of the step that uses it.
+    function add(s, end) {
+      var first = rows.length;
+      if (typeof s === 'number') {
+        rows.push(['<th scope="row">' + ingredient(r.ingredients[s]) + '</th>' + (end > 1 ? '<td class="is-gap" colspan="' + (end - 1) + '"></td>' : '')]);
+        return;
+      }
+      var col = depth(s);
+      s.with.forEach(function (x) { add(x, col); });
+      rows[first].push('<td rowspan="' + (rows.length - first) + '" colspan="' + (end - col) + '">' + App.esc(s.do) + '</td>');
+    }
+    add(r.table.make, cols + 1);
+    return '<table class="ml-table">' +
+      (r.table.before || []).map(function (x) { return '<tr><td class="is-before" colspan="' + (cols + 1) + '">' + App.esc(x) + '</td></tr>'; }).join('') +
+      rows.map(function (cells) { return '<tr>' + cells.join('') + '</tr>'; }).join('') + '</table>';
+  }
+
   // ------------------------------------------------------------ right column
   function box(icon, title, text, cls) {
     return '<div class="ml-reheat' + (cls ? ' ' + cls : '') + '">' + App.icon(icon, 24) + '<div><b>' + title + '</b><span>' + App.esc(text) + '</span></div></div>';
@@ -83,17 +111,17 @@
       r.totalMinutes ? '<span>' + App.icon('clock', 22) + '<b>' + mins(r.totalMinutes) + '</b>' + (r.activeMinutes != null ? ' · ' + mins(r.activeMinutes) + ' hands-on' : '') + '</span>' : '',
       r.storage && r.storage.fridgeDays != null ? '<span>' + App.icon('box', 22) + 'Keeps <b>' + r.storage.fridgeDays + ' days</b>' + (r.storage.freezes ? ' · freezes' : '') + '</span>' : ''
     ].join('') : '';
-    return '<div class="label">' + App.fmt.rel(d) + ' · Dinner</div>' +
+    return (r && r.table ? '<div class="ml-view">' + App.recipeViewSwitch() + '</div>' : '') + '<div class="label">' + App.fmt.rel(d) + ' · Dinner</div>' +
       '<h1 class="ml-title serif">' + App.esc(dn.name) + '</h1>' +
       (facts ? '<div class="ml-facts">' + facts + '</div>' : '') +
       (warn ? box('bell', 'Storage', warn, 'ml-reheat--warn') : '') +
       (r && r.reheat ? box('bolt', 'Reheat', r.reheat) : '') +
       (dn.notes || dn.portion ? box('star', 'Note', [dn.notes, dn.portion].filter(Boolean).join(' · '), 'ml-reheat--note') : '') +
-      (r ? '<div class="ml-cols">' +
+      (r ? (r.table && App.recipeView() === 'table' ? recipeTable(r) : '<div class="ml-cols">' +
         '<section><div class="label">Ingredients</div><ul class="ml-ing">' + r.ingredients.map(function (x) { return '<li><i></i><span>' + ingredient(x) + '</span></li>'; }).join('') + '</ul></section>' +
         '<section><div class="label">Method</div><ol class="ml-steps">' + r.steps.map(function (x, i) {
           return '<li><b class="num">' + (i + 1) + '</b><span>' + App.esc(x) + '</span></li>';
-        }).join('') + '</ol></section></div>' +
+        }).join('') + '</ol></section></div>') +
         (r.notes ? '<div class="ml-notes serif">“' + App.esc(r.notes) + '”</div>' : '')
         : '<div class="ml-norecipe serif"><i>No recipe for this one.</i></div>');
   }
@@ -117,12 +145,15 @@
       }).join('') + '</ol>';
   }
 
-  function render() {
+  // keep: a redraw of the same recipe (new data, other view) stays where it was scrolled.
+  function render(keep) {
     if (!V.sel) enter();
+    var old = keep && V.el.querySelector('.ml-recipe'), top = old ? old.scrollTop : 0;
     V.el.innerHTML = '<div class="meals">' +
       '<div class="ml-week">' + list() + '</div>' +
       '<article class="ml-recipe card">' + (V.sel.type === 'prep' ? prepCard(V.sel.day) : dinnerCard(V.sel.day)) + '</article>' +
       '</div>';
+    if (top) V.el.querySelector('.ml-recipe').scrollTop = top;
     var on = V.el.querySelector('.ml-week .is-on');
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   }
@@ -139,6 +170,8 @@
       if (!V.el) {
         V.el = el;
         el.addEventListener('click', function (e) {
+          var v = e.target.closest('[data-recipe-view]');
+          if (v) { App.setRecipeView(v.dataset.recipeView); return; }
           var t = e.target.closest('[data-type]');
           if (!t) return;
           V.sel = { type: t.dataset.type, day: new Date(+t.dataset.day) };
@@ -147,12 +180,23 @@
         });
       }
       // Home's cards open a specific day (opts.day/type); a plain rerender keeps the selection.
-      if (opts.day != null || !opts.rerender) enter(opts);
-      render();
+      var fresh = opts.day != null || !opts.rerender;
+      if (fresh) enter(opts);
+      render(!fresh);
+    },
+    // Cooking: with a recipe or the prep steps open, the screen stays put much longer.
+    hold: function () {
+      if (!V.sel) return 0;
+      if (V.sel.type === 'prep' && App.prepOn(V.sel.day)) return COOKING;
+      var dn = App.dinnerOn(V.sel.day);
+      return dn && dn.recipe ? COOKING : 0;
     },
     resume: function () { enter(); render(); }
   });
   App.on('minute', function (n) {
-    if (n.getHours() === 0 && n.getMinutes() === 0 && V.el) { enter(); render(); }
+    if (n.getHours() === 0 && n.getMinutes() === 0 && V.el) {
+      if (App.current !== 'meals') enter(); // don't swap a recipe that's open
+      render(true);
+    }
   });
 })();

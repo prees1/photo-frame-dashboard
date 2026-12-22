@@ -1,7 +1,8 @@
 // Keeps the frame on the latest deploy, and signed in to Cloudflare Access.
 //
 // - Every 5 minutes it asks the Worker for its version (`version`). When a new deploy is live,
-//   the page reloads the next time nobody has touched the screen for 30 seconds.
+//   the page reloads the next time nobody has touched the screen for 30 seconds
+//   (and no recipe is being held open).
 // - If the Worker stops answering while the frame is online (for example the Cloudflare Access
 //   sign-in has expired, so requests are sent to the sign-in page instead), it reloads through the
 //   kiosk app, which signs in again with the frame's service token.
@@ -28,7 +29,7 @@
       })
       .catch(function () {
         fails++;
-        if (fails >= FAILS && navigator.onLine && Date.now() - lastHard > MIN_GAP) {
+        if (fails >= FAILS && navigator.onLine && !App.holding() && Date.now() - lastHard > MIN_GAP) {
           lastHard = Date.now();
           fails = 0;
           App.hardReload();
@@ -41,7 +42,7 @@
     check();
     setInterval(check, EVERY);
     App.on('second', function () {
-      if (pending && App.idleSeconds() >= IDLE) { pending = false; App.hardReload(); }
+      if (pending && App.idleSeconds() >= IDLE && !App.holding()) { pending = false; App.hardReload(); }
     });
   });
 })();
