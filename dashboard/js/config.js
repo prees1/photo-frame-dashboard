@@ -122,7 +122,15 @@
     D.daysOff = [].concat(cfg.daysOff || []).filter(function (s) { return /^\d{4}-\d{2}-\d{2}$/.test(s); });
     D.holidayOptions = { civic: cfg.civicHoliday !== false };
     D.transitStops = (cfg.transit || []).filter(function (s) { return s && s.route && s.stop; })
-      .map(function (s) { return { route: String(s.route), stop: String(s.stop), name: s.name, toward: s.toward }; });
+      .map(function (s) { return { route: String(s.route), stop: String(s.stop), name: s.name, toward: s.toward, walk: +s.walk || 0 }; });
+    D.transitBoard = (cfg.transitBoard || []).filter(function (p) { return p && p.name && p.lines; }).map(function (p) {
+      return {
+        name: String(p.name), walk: +p.walk || 0,
+        lines: [].concat(p.lines).filter(function (l) { return l && l.stop && l.routes; }).map(function (l) {
+          return { toward: l.toward || '', street: l.street || '', stop: String(l.stop), routes: [].concat(l.routes).map(String) };
+        })
+      };
+    }).filter(function (p) { return p.lines.length; });
     if (cfg.calendarColor) {
       var rgb = hexRgb(cfg.calendarColor);
       D.cal = { color: cfg.calendarColor, rgb: rgb.join(' '), ink: inkFor(rgb) };

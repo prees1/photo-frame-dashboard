@@ -21,6 +21,7 @@ import './views/home.js';
 import './views/calendar.js';
 import './views/meals.js';
 import './views/weather.js';
+import './views/transit.js';
 import './views/photos.js';
 import './views/routines.js';
 import './views/ambient.js';

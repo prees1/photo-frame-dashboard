@@ -14,11 +14,12 @@ window.DATA = (function () {
     weather: null, // { now, hi, lo, hours: [{ time, t, c, p, uv }], days: [{ …, sunrise, sunset, light, uv }], fetched }
     air: null, // { aqi, pm25, peak, fetched } (US AQI)
     transitStops: [], // from family.json "transit"
+    transitBoard: [], // from family.json "transitBoard" (the Transit tab)
     commutes: [], // from family.json "commutes" (see js/commute.js)
     daysOff: [], // family.json "daysOff": extra dates with no commutes (holidays: js/holidays.js)
     holidayOptions: { civic: true }, // family.json "civicHoliday": false to work that Monday
     routines: null, // from family.json "routines" (see js/views/routines.js); null = the built-in lists
-    transit: null, // { stops: [{ route, name, toward, stopTitle, times: [ms] }], fetched }
+    transit: null, // { by: { 'route|stop': [arrival ms] }, fetched }
     _eid: function () { return 'e' + (++n); }
   };
 })();
