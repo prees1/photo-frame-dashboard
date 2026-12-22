@@ -6,11 +6,17 @@ import { existsSync, readFileSync } from 'node:fs';
 // /calendar, /meals and /photos to it. Without the file, the page falls back to the example data.
 const devWorkerFile = new URL('./.dev-worker', import.meta.url);
 const devWorker = existsSync(devWorkerFile) ? readFileSync(devWorkerFile, 'utf8').trim().replace(/\/?$/, '/') : '';
+// Behind Cloudflare Access, the proxy also needs a service token: .access-service-token
+// (git-ignored; Client ID on line 1, Client Secret on line 2; tools/set-access-token.ps1 -Dev).
+const tokenFile = new URL('./.access-service-token', import.meta.url);
+const [accessId, accessSecret] = existsSync(tokenFile) ? readFileSync(tokenFile, 'utf8').split(/\s+/) : [];
+const accessHeaders = accessId && accessSecret
+  ? { 'CF-Access-Client-Id': accessId, 'CF-Access-Client-Secret': accessSecret } : undefined;
 const proxy = {};
 if (devWorker) {
   const target = new URL(devWorker);
   for (const path of ['/calendar', '/meals', '/photos', '/route']) {
-    proxy[path] = { target: target.origin, changeOrigin: true, rewrite: () => target.pathname + path.slice(1) };
+    proxy[path] = { target: target.origin, changeOrigin: true, headers: accessHeaders, rewrite: () => target.pathname + path.slice(1) };
   }
 }
 

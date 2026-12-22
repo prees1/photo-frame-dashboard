@@ -127,9 +127,11 @@ Access sits in front of the whole `workers.dev` address, on top of the `ACCESS_K
 - **Phones and laptops:** add your email to the policy; you sign in with a one-time code.
 - **The frame:** Zero Trust → Access → Service auth → create a service token "frame", and add a
   policy to the application with action **Service Auth** that includes that token. Give it to the
-  frame over USB (it's kept in the kiosk's private settings and never logged):
-  `adb shell am start -n com.wesbos.homehq/.MainActivity --es access_id <Client ID> --es access_secret <Client Secret>`.
-  Do this **before** enabling Access, or the frame shows "Can't reach the dashboard" until it has it.
+  frame over USB with `tools\set-access-token.ps1 -Frame` (it asks for the Client ID and Secret;
+  the kiosk keeps them in its private settings and never logs them). Do this **before** enabling
+  Access, or the frame shows "Can't reach the dashboard" until it has it.
+- **This PC:** a second token, "dev", saved with `tools\set-access-token.ps1 -Dev`, so `npm run dev`
+  still gets live data through the Worker.
 - **The meal-planning agent** calls `/api/meal-plan` and needs its own service token: it sends
   `CF-Access-Client-Id` and `CF-Access-Client-Secret` alongside its `Authorization` header.
 - **Undo:** disable Access on the same settings page. Revoke a token under Service auth.

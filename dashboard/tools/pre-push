@@ -17,7 +17,7 @@ pat=$(mktemp) || exit 1
 trap 'rm -f "$pat"' EXIT
 
 [ -f "$root/.private-words" ] && grep -v '^[[:space:]]*#' "$root/.private-words" | grep -v '^[[:space:]]*$' >> "$pat"
-for f in .access-key .plan-token .google-maps-key .photo-albums .dev-worker; do
+for f in .access-key .plan-token .google-maps-key .photo-albums .dev-worker .access-service-token; do
   [ -f "$root/dashboard/$f" ] && tr -s ' \t\r' '\n\n\n' < "$root/dashboard/$f" | awk 'length($0) >= 8' >> "$pat"
 done
 if [ ! -s "$pat" ]; then

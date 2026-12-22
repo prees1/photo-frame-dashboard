@@ -15,3 +15,5 @@ kiosk/build
 # Your family's real config. Start from public/family.example.json.
 public/family.json
 .google-maps-key
+# Cloudflare Access service token for this PC (tools/set-access-token.ps1 -Dev).
+.access-service-token

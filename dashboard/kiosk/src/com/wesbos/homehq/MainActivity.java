@@ -216,7 +216,11 @@ public class MainActivity extends Activity {
     web.setWebViewClient(new WebViewClient() {
       @Override
       public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
-        return localAsset(req.getUrl());
+        WebResourceResponse local = localAsset(req.getUrl());
+        if (local != null) return local;
+        // Cloudflare Access accepts the service token on each request but gives no session cookie
+        // for it, so the page's scripts, photos and data requests need the token too.
+        return withAccessToken(req);
       }
 
       @Override
@@ -454,6 +458,60 @@ public class MainActivity extends Activity {
     h.put("CF-Access-Client-Id", id);
     h.put("CF-Access-Client-Secret", secret);
     return h;
+  }
+
+  /**
+   * Fetches a GET request for the dashboard's host itself, adding the Access token, and hands the
+   * answer to the WebView. Returns null (the WebView fetches it as usual) for other hosts, other
+   * methods, no token, redirects (a WebResourceResponse can't carry one) or a network error.
+   * Runs on a WebView background thread.
+   */
+  private WebResourceResponse withAccessToken(WebResourceRequest req) {
+    String url = req.getUrl().toString();
+    Map<String, String> token = portalMode ? null : accessHeaders(url);
+    if (token == null || !"GET".equalsIgnoreCase(req.getMethod())) return null;
+    HttpURLConnection c = null;
+    try {
+      c = (HttpURLConnection) new URL(url).openConnection();
+      c.setInstanceFollowRedirects(false);
+      c.setConnectTimeout(15000);
+      c.setReadTimeout(30000);
+      c.setUseCaches(false);
+      for (Map.Entry<String, String> h : req.getRequestHeaders().entrySet()) {
+        // HttpURLConnection unzips by itself only when it chose the encoding.
+        if (!"Accept-Encoding".equalsIgnoreCase(h.getKey())) c.setRequestProperty(h.getKey(), h.getValue());
+      }
+      for (Map.Entry<String, String> h : token.entrySet()) c.setRequestProperty(h.getKey(), h.getValue());
+      int code = c.getResponseCode();
+      if (code >= 300 && code < 400) { c.disconnect(); return null; }
+      String type = c.getContentType(), mime = "application/octet-stream", charset = null;
+      if (type != null) {
+        String[] parts = type.split(";");
+        mime = parts[0].trim();
+        for (int i = 1; i < parts.length; i++) {
+          String p = parts[i].trim();
+          if (p.toLowerCase(Locale.ROOT).startsWith("charset=")) charset = p.substring(8).replace("\"", "");
+        }
+      }
+      Map<String, String> headers = new HashMap<>();
+      for (Map.Entry<String, java.util.List<String>> h : c.getHeaderFields().entrySet()) {
+        String k = h.getKey();
+        if (k == null || h.getValue() == null || h.getValue().isEmpty()) continue;
+        String lk = k.toLowerCase(Locale.ROOT);
+        if (lk.equals("content-encoding") || lk.equals("content-length") || lk.equals("transfer-encoding")
+            || lk.equals("connection") || lk.startsWith("x-android-")) continue;
+        headers.put(k, android.text.TextUtils.join(", ", h.getValue()));
+      }
+      InputStream body = code >= 400 ? c.getErrorStream() : c.getInputStream();
+      if (body == null) body = new java.io.ByteArrayInputStream(new byte[0]);
+      String reason = c.getResponseMessage();
+      if (reason == null || reason.isEmpty()) reason = code < 400 ? "OK" : "Error";
+      return new WebResourceResponse(mime, charset, code, reason, headers, body);
+    } catch (IOException | RuntimeException e) {
+      if (c != null) c.disconnect();
+      Log.w(TAG, "Dashboard request with Access token failed: " + e.getClass().getSimpleName());
+      return null;
+    }
   }
 
   /** Saves or clears the Access token from the access_id + access_secret extras. Never logs them. */
