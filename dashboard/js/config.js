@@ -113,6 +113,9 @@
     cfg = cfg || {};
     if (cfg.location) D.location = Object.assign({}, D.location, cfg.location);
     if (cfg.night) App.setNight(cfg.night);
+    // When dinner goes on Today's timeline, in hours (18.5 = 6:30 PM).
+    var dt = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(cfg.dinnerTime || '');
+    if (dt) D.dinnerTime = +dt[1] + dt[2] / 60;
     if (cfg.routines && cfg.routines.morning && cfg.routines.evening) {
       var steps = function (l) { return l.filter(function (s) { return s && s.label; }).slice(0, 6); };
       D.routines = { name: cfg.routines.name || '', morning: steps(cfg.routines.morning), evening: steps(cfg.routines.evening) };

@@ -1,7 +1,27 @@
-// Settings: the gear under the sidebar clock. The colour theme, how recipes are shown, and a way
+// Settings: the gear under the sidebar clock. Today's layout, how recipes are shown,
+// the colour theme, and a way
 // into the display controls (which also open by holding the clock).
 (function () {
   'use strict';
+
+  // How Today is laid out (js/views/home-layouts.js).
+  var LAYOUT_KEY = 'hq-home-layout', layout = 'standard';
+  var LAYOUTS = [{ id: 'standard', name: 'Standard', say: 'What’s next, dinner and the coming days. Changes through the day.' },
+    { id: 'timeline', name: 'Timeline', say: 'Your day from left to right, with the weather and a line for now.' },
+    { id: 'week', name: 'Week', say: 'Today and the next four days side by side, each with weather and dinner.' },
+    { id: 'photo', name: 'Photo', say: 'A large photo from your albums, with the essentials beside it.' }];
+  try { LAYOUTS.forEach(function (l) { if (l.id === localStorage.getItem(LAYOUT_KEY)) layout = l.id; }); } catch (e) { /* ignore */ }
+  App.homeLayout = function () { return layout; };
+  App.setHomeLayout = function (id) {
+    layout = id;
+    try { localStorage.setItem(LAYOUT_KEY, id); } catch (e) { /* ignore */ }
+    App.emit('layout');
+  };
+  function layoutRow() {
+    return '<div class="st-sec label">Today</div><div class="st-recipes"><div class="seg">' + LAYOUTS.map(function (l) {
+      return '<button class="' + (l.id === layout ? 'is-on' : '') + '" data-home-layout="' + l.id + '">' + l.name + '</button>';
+    }).join('') + '</div><small>' + LAYOUTS.filter(function (l) { return l.id === layout; })[0].say + '</small></div>';
+  }
 
   // How Meals shows a recipe. Recipes sent without a table always show as steps.
   var VIEW_KEY = 'hq-recipe-view', view = 'steps';
@@ -18,6 +38,10 @@
     try { localStorage.setItem(VIEW_KEY, id); } catch (e) { /* ignore */ }
     if (App.current === 'meals') App.rerender();
   };
+
+  function recipeRow() {
+    return '<div class="st-sec label">Recipes</div><div class="st-recipes">' + App.recipeViewSwitch() + '<small>Table: ingredients down the side, steps left to right, each spanning what it combines. Recipes without a table show as steps.</small></div>';
+  }
 
   // A small picture of the theme: the page, a card, the strong block, the calendar colour and
   // the signal colours, drawn in its own colours.
@@ -42,10 +66,9 @@
       }).join('');
     }
     return '<div class="sheet-pad st">' +
-      '<div class="label">Settings</div><h2 class="serif sheet-h">Theme</h2>' +
-      '<div class="st-sec label">Light</div><div class="st-grid">' + group(false) + '</div>' +
-      '<div class="st-sec label">Dark</div><div class="st-grid">' + group(true) + '</div>' +
-      '<div class="st-sec label">Recipes</div><div class="st-recipes">' + App.recipeViewSwitch() + '<small>Table: ingredients down the side, steps left to right, each spanning what it combines. Recipes without a table show as steps.</small></div>' +
+      '<h2 class="serif sheet-h">Settings</h2>' + layoutRow() + recipeRow() +
+      '<div class="st-sec label">Light themes</div><div class="st-grid">' + group(false) + '</div>' +
+      '<div class="st-sec label">Dark themes</div><div class="st-grid">' + group(true) + '</div>' +
       '<div class="st-foot"><button class="btn btn--ghost" data-display>' + App.icon('clock', 20) + 'Display controls</button>' +
       '<small>Saved on this screen. Photos, the idle and night screens and Routines keep their own colours.</small></div>' +
       '</div>';
@@ -60,6 +83,12 @@
           if (t) {
             App.setTheme(t.dataset.theme);
             s.querySelector('.st').outerHTML = html();  // redraw the ticks, keep the sheet open
+            return;
+          }
+          var l = e.target.closest('[data-home-layout]');
+          if (l) {
+            App.setHomeLayout(l.dataset.homeLayout);
+            s.querySelector('.st').outerHTML = html();
             return;
           }
           var v = e.target.closest('[data-recipe-view]');

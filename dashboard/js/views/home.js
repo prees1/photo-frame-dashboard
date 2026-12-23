@@ -322,7 +322,28 @@
   }
 
   var BUILT = '';
+  // One of the other layouts (home-layouts.js), when chosen in Settings.
+  function paintOther(name) {
+    var box = V.el.firstChild, lay = App.homeLayouts[name];
+    if (BUILT !== name) {
+      box.className = 'home-alt home-alt--' + name;
+      box.innerHTML = lay.frame || '';
+      BUILT = name;
+    }
+    var html = lay.html({ commutes: commutes, phase: phase }, box);
+    if (!lay.frame) box.innerHTML = html;
+    if (lay.after) lay.after(box);
+  }
+  // The photo layout's slideshow only runs while it can be seen.
+  function photo() {
+    var on = App.homeLayout() === 'photo' && BUILT === 'photo' && App.current === 'home' && App.mode === 'day';
+    App.homeLayouts.photo.run(on ? V.el.firstChild : null);
+  }
   function paint() {
+    if (App.homeLayout() === 'standard') paintStandard(); else paintOther(App.homeLayout());
+    photo();
+  }
+  function paintStandard() {
     var el = V.el, ph = phase();
     if (BUILT !== ph) {
       // Same grid, different blocks per time of day.
@@ -375,10 +396,13 @@
         });
       }
       paint();
-    }
+    },
+    resume: function () { paint(); },
+    hide: function () { App.homeLayouts.photo.run(null); }
   });
   // The whole page is small: repaint it every minute and whenever any of its data changes
   // (that also switches the layout at 5 AM, 10 AM and 4 PM).
   function repaint() { if (V.el && V.el.firstChild) paint(); }
-  ['minute', 'weather', 'data', 'commute', 'transit', 'meals'].forEach(function (ev) { App.on(ev, repaint); });
+  ['minute', 'weather', 'data', 'commute', 'transit', 'meals', 'photos', 'layout'].forEach(function (ev) { App.on(ev, repaint); });
+  App.on('mode', function () { if (V.el && V.el.firstChild) photo(); });
 })();

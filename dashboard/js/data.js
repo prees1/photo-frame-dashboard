@@ -10,6 +10,7 @@ window.DATA = (function () {
     // Dinner plans (js/mealplan.js): newest week first, plus lookups by YYYY-MM-DD.
     plans: [],
     dinners: {},
+    dinnerTime: 18, // family.json "dinnerTime", in hours
     preps: {},
     weather: null, // { now, hi, lo, hours: [{ time, t, c, p, uv }], days: [{ …, sunrise, sunset, light, uv }], fetched }
     air: null, // { aqi, pm25, peak, fetched } (US AQI)

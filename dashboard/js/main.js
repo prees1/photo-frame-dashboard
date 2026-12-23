@@ -18,6 +18,7 @@ import './slideshow.js';
 import './holidays.js';
 import './transit.js';
 import './commute.js';
+import './views/home-layouts.js';
 import './views/home.js';
 import './views/calendar.js';
 import './views/meals.js';
