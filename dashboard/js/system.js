@@ -20,7 +20,7 @@
       '<button data-time="7:10">7:10 AM</button><button data-time="12:05">12:05 PM</button><button data-time="17:30">5:30 PM</button><button data-time="23:40">11:40 PM</button><button data-time="real" class="' + (App.timeShifted ? '' : 'is-on') + '">Real time</button></div></div>' +
       '<div class="demo-sec"><div class="label label--light">Screens</div><div class="demo-grid">' +
       '<button data-mode="ambient">Idle</button><button data-mode="night">Night</button><button data-reload>Reload</button></div></div>' +
-      '<p class="demo-note">' + (App.configSource ? 'Config: <b>' + App.esc(App.configSource) + '</b><br>' : '') + calendarNote() + '</p>' +
+      '<p class="demo-note">' + (App.configSource ? 'Config: <b>' + App.esc(App.configSource) + '</b><br>' : '') + calendarNote() + '<br>Weather alerts: ' + App.alertsChecked() + '</p>' +
       '</div>';
   }
   App.openDemo = function () {

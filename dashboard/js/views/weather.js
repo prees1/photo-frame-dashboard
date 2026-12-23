@@ -1,19 +1,21 @@
-// Weather: now, the next 12 hours hour by hour, and the 7-day forecast (Open-Meteo, js/weather.js).
+// Weather: now, the next 12 hours hour by hour, and the 7-day forecast (Open-Meteo, js/weather.js),
+// plus Environment Canada's alerts (js/alerts.js).
 (function () {
   'use strict';
   var D = window.DATA, V = {};
   var WET = { rain: 1, snow: 1, storm: 1 };
 
   function now() {
-    var w = App.weatherNow();
+    var w = App.weatherNow(), al = App.alerts();
     return '<div class="wx-now-main">' +
       '<span class="wx-now-i">' + App.wxIcon(w.cond, 96) + '</span>' +
       '<span class="wx-now-t num">' + w.temp + '°</span>' +
       '<span class="wx-now-meta"><b>' + App.esc(D.location.name || '') + ' · ' + w.label + '</b>' +
       '<span>High ' + w.hi + '° · Low ' + w.lo + '°' + (w.feels != null && w.feels !== w.temp ? ' · Feels ' + w.feels + '°' : '') + '</span></span>' +
       '</div>' +
-      '<div class="wx-now-say serif"><i>' + w.summary + '.</i> ' + w.advice + '.' +
-      (w.stale ? ' <small>(' + w.stale + ')</small>' : '') + '</div>';
+      (al.length ? '<div class="wx-alerts">' + App.alertBar(al[0], al.length > 2 ? al.length - 1 : 0) + (al.length === 2 ? App.alertBar(al[1]) : '') + '</div>'
+        : '<div class="wx-now-say serif"><i>' + w.summary + '.</i> ' + w.advice + '.' +
+      (w.stale ? ' <small>(' + w.stale + ')</small>' : '') + '</div>');
   }
 
   // 12 columns: time, sky, temperature, and a bar for the chance of rain or snow.
@@ -73,7 +75,11 @@
 
   function paint() {
     if (!V.el || !V.el.firstChild) return;
-    if (!D.weather) { V.el.firstChild.innerHTML = '<div class="wx-wait serif"><i>Getting the forecast…</i></div>'; return; }
+    if (!D.weather) {
+      // No forecast yet: still say what's in force.
+      V.el.firstChild.innerHTML = '<div class="wx-wait serif"><div>' + App.alerts().map(function (a) { return App.alertBar(a); }).join('') + '<i>Getting the forecast…</i></div></div>';
+      return;
+    }
     V.el.firstChild.innerHTML =
       '<div class="wx-now">' + now() + '</div>' +
       extras() +

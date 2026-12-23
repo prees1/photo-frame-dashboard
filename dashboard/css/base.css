@@ -353,3 +353,21 @@ button.card:active, .h-hero:active, .h-photo:active { transform: scale(.985); }
 }
 .diag b { color: #fff; }
 .diag u { text-decoration: none; color: #aaa; }
+
+/* ---------------------------------------------------------------- weather alerts (js/alerts.js)
+   Environment Canada's own colours, the same in every theme. */
+.al--yellow { background: #FFD60A; color: #111; }
+.al--orange { background: #FF8A00; color: #111; }
+.al--red { background: #C8102E; color: #fff; }
+.al--plain { background: var(--solid); color: var(--on-solid); }
+.al { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 14px; border-radius: 10px; font-size: 18px; text-align: left; white-space: nowrap; }
+.al svg { flex: none; }
+.al b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
+.al em { margin-left: auto; padding-left: 8px; font-style: normal; font-weight: 700; }
+.al:active { transform: scale(.98); }
+.al-full + .al-full { margin-top: 28px; padding-top: 28px; border-top: 2px solid var(--line); }
+.al-tag { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 15px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.al-full .sheet-h { margin: 12px 60px 6px 0; }
+.al-meta { margin: 0 0 16px; font-size: 18px; font-weight: 700; color: var(--ink-2); }
+.al-text { font-size: 20px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+.al-src { margin: 24px 0 0; font-size: 14px; color: var(--mute); }
