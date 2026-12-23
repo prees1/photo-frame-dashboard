@@ -245,3 +245,5 @@
 .h-days .h-ag { grid-template-columns: 92px minmax(0, 1fr) auto; }
 .home--day .h-side { grid-template-rows: auto minmax(0, 1fr); }
 .home--day .h-dinner { min-height: 150px; }
+/* an Environment Canada alert, in the summary line's place */
+.h-weather .al { flex: none; height: 34px; margin-bottom: 2px; }

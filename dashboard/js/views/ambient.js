@@ -11,7 +11,10 @@
     if (next && App.isBinReminder(next)) next = null;
     return '<div class="amb-clock"><div class="amb-time num">' + App.fmt.time(n, false) + '</div>' +
       '<div class="amb-date">' + App.fmt.day(n) + ', ' + App.fmt.month(n) + ' ' + n.getDate() + '</div></div>' +
-      '<div class="amb-right">' +
+      '<div class="amb-right">' + App.alerts().slice(0, 2).map(function (a) {
+        var when = App.alertWhen(a);
+        return '<div class="amb-next amb-al' + (a.colour ? ' al--' + a.colour : '') + '">' + App.icon('alert', 24) + '<span><b>' + App.esc(a.name) + '</b>' + (when ? ' ' + when : '') + '</span></div>';
+      }).join('') +
       '<div class="amb-wx">' + App.icon(w.cond, 44) + '<span class="num">' + w.temp + '°</span><small>' + w.summary + '</small></div>' +
       (next ? '<div class="amb-next" style="' + App.calStyle() + '"><i></i>' + App.esc(next.title) + ' · ' + App.fmt.time(next.start) + '</div>' : '') +
       (bins.length ? '<div class="amb-next amb-meal">' + App.icon('bin', 22) + '<span>Bins out tonight: <b>' + bins.join(' + ') + '</b></span></div>' : '') +
@@ -41,9 +44,15 @@
     // After midnight but before wake-up, "tomorrow" is the day that has just started.
     return App.addDays(App.dayStart(n), n.getHours() * 60 + n.getMinutes() < App.night.end ? 0 : 1);
   }
+  // At night only actual warnings, not watches or statements.
+  function nightAlerts() {
+    return App.alerts().filter(function (a) { return a.type === 'warning'; }).slice(0, 2).map(function (a) {
+      return '<div class="nt-al">' + App.icon('alert', 24) + App.esc(a.name) + ' ' + App.alertWhen(a) + '</div>';
+    }).join('');
+  }
   function nightClock() {
     var n = App.now();
-    return '<div class="nt-time num">' + App.fmt.time(n, false) + '</div>' +
+    return '<div class="nt-time num">' + App.fmt.time(n, false) + '</div>' + nightAlerts() +
       '<div class="nt-hint">Tap for tomorrow</div>';
   }
   function nightSummary() {
@@ -57,7 +66,7 @@
     }).join('');
     if (timed.length > 5) rows += '<li><span></span><b>+' + (timed.length - 5) + ' more</b></li>';
     return '<div class="nt-sum">' +
-      '<div class="nt-sum-h"><b>' + (App.sameDay(day, App.now()) ? 'Today' : 'Tomorrow') + '</b> ' + App.fmt.day(day) + ', ' + App.fmt.month(day) + ' ' + day.getDate() + '</div>' +
+      '<div class="nt-sum-h"><b>' + (App.sameDay(day, App.now()) ? 'Today' : 'Tomorrow') + '</b> ' + App.fmt.day(day) + ', ' + App.fmt.month(day) + ' ' + day.getDate() + '</div>' + nightAlerts() +
       (wd ? '<div class="nt-sum-wx">' + App.icon(wd.c, 40) + '<span class="num">' + wd.hi + '° / ' + wd.lo + '°</span>' +
         '<small>' + (wd.p >= 30 ? wd.p + '% chance of ' + (wd.snow >= 0.5 ? 'snow' : 'rain') : 'Dry') +
         (wd.sunrise ? ' · sunrise ' + App.fmt.time(wd.sunrise) : '') + '</small></div>' : '') +

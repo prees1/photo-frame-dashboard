@@ -62,3 +62,7 @@
 .wx-day-p b { font-size: 22px; font-weight: 800; font-stretch: 80%; }
 .wx-day-a { min-height: 18px; font-size: 14px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
 .wx-day.is-today .wx-day-a { color: var(--on-solid-2); }
+/* Environment Canada's alerts, in the summary's place */
+.wx-alerts { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 560px; }
+.wx-alerts .al { height: 52px; font-size: 20px; }
+.wx-wait .al { font-family: var(--sans); height: 52px; margin: 0 auto 16px; font-size: 20px; }

@@ -34,6 +34,7 @@ the arrow above the week folds it to a strip of dates for a bigger recipe; the t
 | Dinners | KV, put there by the meal-planning agent | `PLAN_TOKEN` secret |
 | Photos | Google Photos shared albums, through the Worker | `PHOTO_ALBUMS` secret |
 | Weather, UV, sunrise, air quality | Open-Meteo, straight from the frame | nothing (free, no key) |
+| Weather alerts | Environment Canada (MSC GeoMet), straight from the frame every 5 minutes; Canada only | nothing (free, no key) |
 | Streetcar times | the TTC's live feed, straight from the frame | stops in `family.json` "transit" |
 | Leave-by times | Google Routes (drives with traffic, streetcar ride times) through the Worker; the TTC feed picks the car; walks are fixed minutes | `GOOGLE_MAPS_KEY` secret, `family.json` "commutes" |
 | Bin days | events in the calendar | nothing |

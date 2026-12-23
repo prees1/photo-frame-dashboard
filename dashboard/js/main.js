@@ -11,6 +11,7 @@ import './settings.js';
 import './system.js';
 import './updates.js';
 import './weather.js';
+import './alerts.js';
 import './mealplan.js';
 import './album.js';
 import './slideshow.js';

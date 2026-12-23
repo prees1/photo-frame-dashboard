@@ -39,7 +39,7 @@
 
   function weather() {
     var w = App.weatherNow();
-    var hours = App.hourly(12);
+    var hours = App.hourly(12), al = App.alerts();
     return '<div class="h-wx-top" data-go="weather">' +
       '<span class="h-wx-icon">' + App.wxIcon(w.cond, 60) + '</span>' +
       '<span class="h-wx-temp num">' + w.temp + '°</span>' +
@@ -47,7 +47,8 @@
       (w.feels != null && w.feels !== w.temp ? '  Feels ' + w.feels + '°' : '') + '</span></span>' +
       extras() +
       '</div>' +
-      '<div class="h-wx-say"><b>' + w.summary + '.</b> ' + w.advice + '.' + (w.stale ? ' <small class="h-wx-stale">(' + w.stale + ')</small>' : '') + '</div>' +
+      // An Environment Canada alert takes the summary line's place.
+      (al.length ? App.alertBar(al[0], al.length - 1) : '<div class="h-wx-say"><b>' + w.summary + '.</b> ' + w.advice + '.' + (w.stale ? ' <small class="h-wx-stale">(' + w.stale + ')</small>' : '') + '</div>') +
       '<div class="h-wx-hours">' + hours.map(function (h) {
         return '<div class="h-hr' + (h.p >= 50 ? ' is-wet' : '') + '"><span class="h-hr-l">' + h.label + '</span>' +
           '<span class="h-hr-i">' + App.wxIcon(h.c, 22) + '</span><b>' + h.t + '°</b>' +
