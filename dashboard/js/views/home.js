@@ -43,8 +43,8 @@
     return '<div class="h-wx-top" data-go="weather">' +
       '<span class="h-wx-icon">' + App.wxIcon(w.cond, 60) + '</span>' +
       '<span class="h-wx-temp num">' + w.temp + '°</span>' +
-      '<span class="h-wx-meta"><b>' + App.esc(D.location.name || '') + ' · ' + w.label + '</b><span>H ' + w.hi + '°  L ' + w.lo + '°' +
-      (w.feels != null && w.feels !== w.temp ? '  Feels ' + w.feels + '°' : '') + '</span></span>' +
+      '<span class="h-wx-meta"><b>' + (w.feels != null && w.feels !== w.temp ? 'Feels ' + w.feels + '°' : w.label) + '</b>' +
+      '<span class="h-wx-hl num"><small>High</small>' + w.hi + '°<small>Low</small>' + w.lo + '°</span></span>' +
       extras() +
       '</div>' +
       // An Environment Canada alert takes the summary line's place.
