@@ -323,10 +323,12 @@
 
 /* ---- week board */
 .home-alt--week .hl-clock b { font-size: 124px; }
-.wb-cars { display: flex; gap: 26px; min-width: 0; max-width: 100%; }
-.wb-cars .hl-car { gap: 8px; }
+/* between the clock and the weather, one under the other */
+.wb-cars { flex: none; display: flex; flex-direction: column; gap: 5px; }
+.wb-cars .hl-car { gap: 10px; }
+.wb-cars .hl-route { height: 32px; font-size: 21px; }
 .wb-cars .hl-car > span b { display: none; }
-.wb-cars .hl-car em { font-size: 30px; }
+.wb-cars .hl-car em { font-size: 28px; }
 .wb { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 12px; }
 .wb-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 16px; border-radius: var(--r); background: var(--card); }
 .wb-col.is-today { background: var(--solid); color: var(--on-solid); padding: 16px 20px; }
@@ -336,7 +338,6 @@
 .wb-h span { font-size: 40px; line-height: 1; }
 .wb-wx { flex: none; display: flex; align-items: center; gap: 10px; min-height: 60px; padding-bottom: 10px; border-bottom: 2px solid var(--line); }
 .is-today .wb-wx { border-color: rgb(var(--on-solid-rgb) / .25); }
-.wb-wx b { font-size: 60px; line-height: .85; }
 .wb-wx span { margin-left: auto; font-size: 29px; white-space: nowrap; }
 .wb-wx i { font-style: normal; color: var(--mute); }
 .is-today .wb-wx i { color: var(--on-solid-2); }
