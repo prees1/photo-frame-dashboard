@@ -29,6 +29,20 @@ or the calendar. Keep it in the agent's secret store, never in a prompt, log or 
   `{ "item", "qty", "unit", "note" }` or `{ "text" }` for anything free-form. Add `reheat` and
   `storage.fridgeDays` / `storage.freezes` for anything prepped ahead: the frame warns when a dinner
   is eaten after its fridge life.
+- **Table view** (`table` on a recipe) is optional but wanted for every recipe: the frame can show a
+  recipe as a table, with ingredients down the side and steps left to right, each step's cell
+  spanning what it combines. Still send the full `steps`. `make` is the *last* step; its `with`
+  lists what goes into it: ingredient positions (counting from 0 in `ingredients`) and earlier
+  steps, nested. Use every ingredient exactly once; if one is split, list it twice in
+  `ingredients`. Keep each `do` to a few words plus time or temperature. `before` is for things
+  that use no ingredient:
+
+  ```json
+  "table": {
+    "before": ["Heat the oven to 425°F"],
+    "make": { "do": "Roast 12–14 min", "with": [{ "do": "Brush on", "with": [0, { "do": "Whisk", "with": [1, 2] }] }, 3] }
+  }
+  ```
 - **Prep session** (`prep`) is optional. Include it only when the week has a batch-prep session;
   the frame then shows it on that day, with its steps and their clock times if `start` is given.
 - **Dates** are in the household's time zone (America/Toronto). `weekStart` is the plan's id;

@@ -44,7 +44,18 @@
       ],
       "storage": { "fridgeDays": 3, "freezes": true },
       "reheat": "Leftover meat goes cold into salads or warms in a covered pan.",
-      "tags": ["sunday"]
+      "tags": ["sunday"],
+      "table": {
+        "before": ["Heat the oven to 425°F"],
+        "make": { "do": "Rest 15 min, then carve", "with": [
+          { "do": "Roast 1 hr 15 min, to 165°F", "with": [
+            { "do": "Rub with butter and salt", "with": [
+              { "do": "Stuff", "with": [{ "do": "Pat dry", "with": [0] }, 1, 2, 4] },
+              3
+            ] }
+          ] }
+        ] }
+      }
     },
     "turkey-chili": {
       "name": "Turkey chili",
@@ -71,7 +82,17 @@
       "storage": { "fridgeDays": 4, "freezes": true },
       "reheat": "Microwave 3 min, stirring halfway, or warm in a pot.",
       "notes": "Top with cheddar, green onion or a spoon of yogurt.",
-      "tags": ["make-ahead"]
+      "tags": ["make-ahead"],
+      "table": {
+        "make": { "do": "Season, cool, portion", "with": [
+          { "do": "Simmer 25 min", "with": [
+            { "do": "Brown, set aside", "with": [0] },
+            { "do": "Cook 1 min", "with": [{ "do": "Soften 6 min", "with": [1, 2] }, 3, 4, 5] },
+            6, 7
+          ] },
+          8
+        ] }
+      }
     },
     "chicken-tray-bake": {
       "name": "Chicken and veg tray bake",
@@ -95,7 +116,16 @@
       ],
       "storage": { "fridgeDays": 4, "freezes": false },
       "reheat": "Oven at 350°F for 12 min, or microwave 2–3 min.",
-      "tags": ["make-ahead"]
+      "tags": ["make-ahead"],
+      "table": {
+        "before": ["Heat the oven to 425°F"],
+        "make": { "do": "Squeeze over, cool, portion", "with": [
+          { "do": "Roast on two pans 35–40 min, turning once", "with": [
+            { "do": "Toss with salt and pepper", "with": [0, 1, 2, 3, 4, 5] }
+          ] },
+          6
+        ] }
+      }
     },
     "salmon-rice-bowls": {
       "name": "Salmon rice bowls",
@@ -116,7 +146,18 @@
         "Roast salmon and broccoli at 425°F for 12–14 minutes.",
         "Serve over rice with the cucumber."
       ],
-      "storage": { "fridgeDays": 2, "freezes": false }
+      "storage": { "fridgeDays": 2, "freezes": false },
+      "table": {
+        "before": ["Heat the oven to 425°F"],
+        "make": { "do": "Serve over the rice", "with": [
+          { "do": "Cook", "with": [1] },
+          { "do": "Roast 12–14 min", "with": [
+            { "do": "Brush over the salmon", "with": [0, { "do": "Whisk", "with": [2, 3] }] },
+            4
+          ] },
+          5
+        ] }
+      }
     }
   }
 }

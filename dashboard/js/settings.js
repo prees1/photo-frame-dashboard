@@ -1,7 +1,23 @@
-// Settings: the gear under the sidebar clock. For now: the colour theme, and a way into the
-// display controls (which also open by holding the clock).
+// Settings: the gear under the sidebar clock. The colour theme, how recipes are shown, and a way
+// into the display controls (which also open by holding the clock).
 (function () {
   'use strict';
+
+  // How Meals shows a recipe. Recipes sent without a table always show as steps.
+  var VIEW_KEY = 'hq-recipe-view', view = 'steps';
+  try { if (localStorage.getItem(VIEW_KEY) === 'table') view = 'table'; } catch (e) { /* ignore */ }
+  var VIEWS = [{ id: 'steps', name: 'Steps' }, { id: 'table', name: 'Table' }];
+  App.recipeView = function () { return view; };
+  App.recipeViewSwitch = function () {
+    return '<div class="seg">' + VIEWS.map(function (v) {
+      return '<button class="' + (v.id === view ? 'is-on' : '') + '" data-recipe-view="' + v.id + '">' + v.name + '</button>';
+    }).join('') + '</div>';
+  };
+  App.setRecipeView = function (id) {
+    view = id;
+    try { localStorage.setItem(VIEW_KEY, id); } catch (e) { /* ignore */ }
+    if (App.current === 'meals') App.rerender();
+  };
 
   // A small picture of the theme: the page, a card, the strong block, the calendar colour and
   // the signal colours, drawn in its own colours.
@@ -29,6 +45,7 @@
       '<div class="label">Settings</div><h2 class="serif sheet-h">Theme</h2>' +
       '<div class="st-sec label">Light</div><div class="st-grid">' + group(false) + '</div>' +
       '<div class="st-sec label">Dark</div><div class="st-grid">' + group(true) + '</div>' +
+      '<div class="st-sec label">Recipes</div><div class="st-recipes">' + App.recipeViewSwitch() + '<small>Table: ingredients down the side, steps left to right, each spanning what it combines. Recipes without a table show as steps.</small></div>' +
       '<div class="st-foot"><button class="btn btn--ghost" data-display>' + App.icon('clock', 20) + 'Display controls</button>' +
       '<small>Saved on this screen. Photos, the idle and night screens and Routines keep their own colours.</small></div>' +
       '</div>';
@@ -39,10 +56,16 @@
       cls: 'sheet--settings',
       onMount: function (s, close) {
         s.addEventListener('click', function (e) {
-          var t = e.target.closest('[data-theme]');
+          var t = e.target.closest('.st-theme');
           if (t) {
             App.setTheme(t.dataset.theme);
             s.querySelector('.st').outerHTML = html();  // redraw the ticks, keep the sheet open
+            return;
+          }
+          var v = e.target.closest('[data-recipe-view]');
+          if (v) {
+            App.setRecipeView(v.dataset.recipeView);
+            s.querySelector('.st').outerHTML = html();
             return;
           }
           if (e.target.closest('[data-display]')) { close(); App.openDemo(); }

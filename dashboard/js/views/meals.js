@@ -4,6 +4,17 @@
 (function () {
   'use strict';
   var D = window.DATA;
+  var COOKING = 40 * 60; // seconds without a touch before a recipe gives way to the idle screen
+  // The week list folded to a strip of dates, for a bigger recipe. Remembered on this screen.
+  var FOLD_KEY = 'hq-meals-folded', folded = false;
+  try { folded = localStorage.getItem(FOLD_KEY) === '1'; } catch (e) { /* ignore */ }
+  function setFolded(on) {
+    folded = on;
+    try { localStorage.setItem(FOLD_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+  }
+  function foldButton() {
+    return '<button class="ml-fold" data-fold aria-expanded="' + !folded + '" aria-label="' + (folded ? 'Show the week' : 'Hide the week') + '">' + App.icon('left', 24) + '</button>';
+  }
   var V = { el: null, sel: null }; // sel: { type: 'dinner' | 'prep', day: Date }
 
   // ------------------------------------------------------------ formatting
@@ -59,15 +70,55 @@
       '</div>';
     return html;
   }
+  // Folded: just the date (tap for its dinner), and a clock for the prep session.
+  function chip(d) {
+    var now = App.now(), dn = App.dinnerOn(d);
+    var cls = (App.sameDay(d, now) ? ' is-today' : '') + (d < App.dayStart(now) ? ' is-past' : '');
+    var on = function (type) { return V.sel && V.sel.type === type && App.sameDay(V.sel.day, d) ? ' is-on' : ''; };
+    var date = '<b>' + App.fmt.dayShort(d) + '</b><span class="num">' + d.getDate() + '</span>';
+    return (App.prepOn(d) ? '<button class="ml-chip ml-chip--prep' + on('prep') + cls + '" data-type="prep" data-day="' + (+d) + '" aria-label="Prep session">' + App.icon('clock', 24) + '</button>' : '') +
+      (dn ? '<button class="ml-chip' + on('dinner') + cls + '" data-type="dinner" data-day="' + (+d) + '" aria-label="' + App.esc(App.fmt.dayShort(d) + ' ' + d.getDate() + ': ' + dn.name) + '">' + date + '</button>'
+        : '<div class="ml-chip is-none' + cls + '">' + date + '</div>');
+  }
+  function strip() {
+    return foldButton() + weeks().map(function (w) { return '<div class="ml-chips">' + w.days.map(chip).join('') + '</div>'; }).join('');
+  }
   function list() {
     var ws = weeks(), status = App.mealPlan;
     var head = '';
     if (!D.plans.length) head = '<div class="ml-wait">' + (status ? 'No meal plan uploaded yet.' : 'Getting the meal plan…') + '</div>';
     return head + ws.map(function (w, i) {
-      return '<div class="ml-wk"><div class="label">' + w.label + (w.plan ? ' · from ' + App.fmt.monthShort(w.days[0]) + ' ' + w.days[0].getDate() : '') + '</div>' +
+      return '<div class="ml-wk"><div class="ml-wh"><div class="label">' + w.label + (w.plan ? ' · from ' + App.fmt.monthShort(w.days[0]) + ' ' + w.days[0].getDate() : '') + '</div>' + (i === 0 ? foldButton() : '') + '</div>' +
         (w.plan && w.plan.summary && i === 0 ? '<p class="ml-sum serif">' + App.esc(w.plan.summary) + '</p>' : '') +
         w.days.map(row).join('') + '</div>';
     }).join('');
+  }
+
+  // ------------------------------------------------------------ recipe as a table
+  // Ingredients down the side, steps left to right; a step's cell spans the rows it combines
+  // (the "tabular recipe notation" of Cooking for Engineers and recipetables.com).
+  // r.table.make is the last step; its `with` holds ingredient positions and earlier steps.
+  function depth(s) {
+    return typeof s === 'number' ? 0 : 1 + Math.max.apply(null, s.with.map(depth));
+  }
+  function recipeTable(r) {
+    var rows = [], cols = depth(r.table.make);
+    // Ingredients start in column 0; a step sits right after its deepest input. Both reach to
+    // `end`, the column of the step that uses them.
+    function add(s, end) {
+      var first = rows.length;
+      if (typeof s === 'number') {
+        rows.push(['<th scope="row" colspan="' + end + '">' + ingredient(r.ingredients[s]) + '</th>']);
+        return;
+      }
+      var col = depth(s);
+      s.with.forEach(function (x) { add(x, col); });
+      rows[first].push('<td rowspan="' + (rows.length - first) + '" colspan="' + (end - col) + '">' + App.esc(s.do) + '</td>');
+    }
+    add(r.table.make, cols + 1);
+    return '<table class="ml-table">' +
+      (r.table.before || []).map(function (x) { return '<tr><td class="is-before" colspan="' + (cols + 1) + '">' + App.esc(x) + '</td></tr>'; }).join('') +
+      rows.map(function (cells) { return '<tr>' + cells.join('') + '</tr>'; }).join('') + '</table>';
   }
 
   // ------------------------------------------------------------ right column
@@ -83,17 +134,17 @@
       r.totalMinutes ? '<span>' + App.icon('clock', 22) + '<b>' + mins(r.totalMinutes) + '</b>' + (r.activeMinutes != null ? ' · ' + mins(r.activeMinutes) + ' hands-on' : '') + '</span>' : '',
       r.storage && r.storage.fridgeDays != null ? '<span>' + App.icon('box', 22) + 'Keeps <b>' + r.storage.fridgeDays + ' days</b>' + (r.storage.freezes ? ' · freezes' : '') + '</span>' : ''
     ].join('') : '';
-    return '<div class="label">' + App.fmt.rel(d) + ' · Dinner</div>' +
+    return (r && r.table ? '<div class="ml-view">' + App.recipeViewSwitch() + '</div>' : '') + '<div class="label">' + App.fmt.rel(d) + ' · Dinner</div>' +
       '<h1 class="ml-title serif">' + App.esc(dn.name) + '</h1>' +
       (facts ? '<div class="ml-facts">' + facts + '</div>' : '') +
-      (warn ? box('bell', 'Storage', warn, 'ml-reheat--warn') : '') +
+      '<div class="ml-boxes">' + (warn ? box('bell', 'Storage', warn, 'ml-reheat--warn') : '') +
       (r && r.reheat ? box('bolt', 'Reheat', r.reheat) : '') +
-      (dn.notes || dn.portion ? box('star', 'Note', [dn.notes, dn.portion].filter(Boolean).join(' · '), 'ml-reheat--note') : '') +
-      (r ? '<div class="ml-cols">' +
+      (dn.notes || dn.portion ? box('star', 'Note', [dn.notes, dn.portion].filter(Boolean).join(' · '), 'ml-reheat--note') : '') + '</div>' +
+      (r ? (r.table && App.recipeView() === 'table' ? recipeTable(r) : '<div class="ml-cols">' +
         '<section><div class="label">Ingredients</div><ul class="ml-ing">' + r.ingredients.map(function (x) { return '<li><i></i><span>' + ingredient(x) + '</span></li>'; }).join('') + '</ul></section>' +
         '<section><div class="label">Method</div><ol class="ml-steps">' + r.steps.map(function (x, i) {
           return '<li><b class="num">' + (i + 1) + '</b><span>' + App.esc(x) + '</span></li>';
-        }).join('') + '</ol></section></div>' +
+        }).join('') + '</ol></section></div>') +
         (r.notes ? '<div class="ml-notes serif">“' + App.esc(r.notes) + '”</div>' : '')
         : '<div class="ml-norecipe serif"><i>No recipe for this one.</i></div>');
   }
@@ -117,12 +168,15 @@
       }).join('') + '</ol>';
   }
 
-  function render() {
+  // keep: a redraw of the same recipe (new data, other view) stays where it was scrolled.
+  function render(keep) {
     if (!V.sel) enter();
-    V.el.innerHTML = '<div class="meals">' +
-      '<div class="ml-week">' + list() + '</div>' +
+    var old = keep && V.el.querySelector('.ml-recipe'), top = old ? old.scrollTop : 0;
+    V.el.innerHTML = '<div class="meals' + (folded ? ' is-folded' : '') + '">' +
+      '<div class="ml-week">' + (folded ? strip() : list()) + '</div>' +
       '<article class="ml-recipe card">' + (V.sel.type === 'prep' ? prepCard(V.sel.day) : dinnerCard(V.sel.day)) + '</article>' +
       '</div>';
+    if (top) V.el.querySelector('.ml-recipe').scrollTop = top;
     var on = V.el.querySelector('.ml-week .is-on');
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   }
@@ -139,6 +193,9 @@
       if (!V.el) {
         V.el = el;
         el.addEventListener('click', function (e) {
+          var v = e.target.closest('[data-recipe-view]');
+          if (v) { App.setRecipeView(v.dataset.recipeView); return; }
+          if (e.target.closest('[data-fold]')) { setFolded(!folded); render(true); return; }
           var t = e.target.closest('[data-type]');
           if (!t) return;
           V.sel = { type: t.dataset.type, day: new Date(+t.dataset.day) };
@@ -147,12 +204,23 @@
         });
       }
       // Home's cards open a specific day (opts.day/type); a plain rerender keeps the selection.
-      if (opts.day != null || !opts.rerender) enter(opts);
-      render();
+      var fresh = opts.day != null || !opts.rerender;
+      if (fresh) enter(opts);
+      render(!fresh);
+    },
+    // Cooking: with a recipe or the prep steps open, the screen stays put much longer.
+    hold: function () {
+      if (!V.sel) return 0;
+      if (V.sel.type === 'prep' && App.prepOn(V.sel.day)) return COOKING;
+      var dn = App.dinnerOn(V.sel.day);
+      return dn && dn.recipe ? COOKING : 0;
     },
     resume: function () { enter(); render(); }
   });
   App.on('minute', function (n) {
-    if (n.getHours() === 0 && n.getMinutes() === 0 && V.el) { enter(); render(); }
+    if (n.getHours() === 0 && n.getMinutes() === 0 && V.el) {
+      if (App.current !== 'meals') enter(); // don't swap a recipe that's open
+      render(true);
+    }
   });
 })();

@@ -19,6 +19,13 @@ Tabs: Today, Calendar, Meals, Weather, Photos, Routines, plus the idle (ambient)
 Today changes with the time of day: getting out the door until 10 AM, the usual view in the day,
 dinner and tomorrow from 4 PM.
 
+Untouched, the frame goes back to Today after 1 minute and to the idle screen after 2. With a recipe
+or the prep steps open in Meals it stays there for 40 minutes, and holds off updates, so it doesn't
+need a touch while cooking (`COOKING` in `js/views/meals.js`). Recipes show as steps or as a table
+(Settings, or the switch on the recipe);
+the arrow above the week folds it to a strip of dates for a bigger recipe; the table needs `table` in the plan, see
+`worker/MEAL-PLAN-API.md`.
+
 ## Data sources
 
 | Data | From | Needs |

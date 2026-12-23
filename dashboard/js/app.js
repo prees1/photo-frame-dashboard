@@ -353,17 +353,28 @@
   // ------------------------------------------------------------ idle
   App.idle = { home: 60, ambient: 120 };
   var idleSec = 0, wasNight = null;
+  // A view can ask to stay up longer than usual (hold() → seconds), e.g. Meals with a recipe open.
+  function holdSec() {
+    var v = App.views[App.current];
+    return (App.mode === 'day' || App.mode === 'nightdash') && v && v.hold ? v.hold() : 0;
+  }
+  App.holding = function () { return idleSec < holdSec(); };
   function onIdleTick() {
     idleSec++;
     var blocked = $('#takeover').classList.contains('is-open');
-    if (App.mode === 'nightdash' && idleSec >= 20) { App.setMode('night'); return; }
+    var held = App.holding();
+    if (App.mode === 'nightdash' && idleSec >= 20 && !held) {
+      if (holdSec()) App.go('home'); // the next look at night shouldn't reopen the recipe
+      App.setMode('night');
+      return;
+    }
     // On schedule: the idle screen turns into the night clock at bedtime, and back at wake-up.
     // (In use, the dashboard is left alone; it goes to the night clock once idle, below.)
     var night = App.isNight(), turned = wasNight !== null && night !== wasNight;
     wasNight = night;
     if (turned && night && App.mode === 'ambient') { App.setMode('night'); return; }
     if (turned && !night && (App.mode === 'night' || App.mode === 'nightdash')) { App.setMode('ambient'); return; }
-    if (App.mode !== 'day' || blocked) return;
+    if (App.mode !== 'day' || blocked || held) return;
     if (idleSec === App.idle.home && App.current !== 'home') { App.closeSheet(); App.go('home'); }
     if (idleSec >= App.idle.ambient) {
       App.closeSheet();

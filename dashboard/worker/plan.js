@@ -39,6 +39,32 @@ export function checkPlan(p) {
     if (typeof v !== 'string' || !ID.test(v)) err(path, 'must be an id of lowercase letters, digits and hyphens, e.g. "turkey-chili"');
   }
 
+  // A recipe as a table: a tree of steps whose leaves are ingredient positions, each used once.
+  function table(t, path, count) {
+    if (!isObj(t)) return err(path, 'must be an object with make');
+    only(t, path, ['before', 'make']);
+    if (t.before !== undefined) {
+      if (!Array.isArray(t.before) || t.before.length > 5) err(path + '.before', 'must be a list of up to 5 strings');
+      else t.before.forEach((s, i) => str(s, path + '.before[' + i + ']', { required: true, max: 100 }));
+    }
+    const seen = new Set();
+    (function step(s, sp, depth) {
+      if (!isObj(s)) return err(sp, 'must be a step: {"do": ..., "with": [...]}');
+      if (depth > 8) return err(sp, 'more than 8 steps deep');
+      only(s, sp, ['do', 'with']);
+      str(s.do, sp + '.do', { required: true, max: 100 });
+      if (!Array.isArray(s.with) || !s.with.length) return err(sp + '.with', 'required, a non-empty list of ingredient positions and steps');
+      s.with.forEach((x, i) => {
+        const xp = sp + '.with[' + i + ']';
+        if (typeof x !== 'number') return step(x, xp, depth + 1);
+        if (!Number.isInteger(x) || x < 0 || x >= count) return err(xp, 'must be a position in ingredients, counting from 0 (0 to ' + (count - 1) + ')');
+        if (seen.has(x)) err(xp, 'ingredient ' + x + ' is used twice (list it twice in ingredients if it is split)');
+        seen.add(x);
+      });
+    })(t.make, path + '.make', 1);
+    for (let i = 0; i < count; i++) if (!seen.has(i)) err(path + '.make', 'ingredients[' + i + '] is not used by any step');
+  }
+
   if (!isObj(p)) return { errors: ['plan: must be a JSON object'], warnings };
   only(p, 'plan', ['format', 'weekStart', 'generatedAt', 'summary', 'days', 'recipes', 'prep']);
   if (p.format !== FORMAT) err('plan.format', 'must be "' + FORMAT + '"');
@@ -53,7 +79,7 @@ export function checkPlan(p) {
     const rp = 'plan.recipes["' + rid + '"]';
     id(rid, rp + ' (id)');
     if (!isObj(r)) { err(rp, 'must be an object'); continue; }
-    only(r, rp, ['name', 'serves', 'activeMinutes', 'totalMinutes', 'ingredients', 'steps', 'storage', 'reheat', 'notes', 'tags']);
+    only(r, rp, ['name', 'serves', 'activeMinutes', 'totalMinutes', 'ingredients', 'steps', 'storage', 'reheat', 'notes', 'tags', 'table']);
     str(r.name, rp + '.name', { required: true, max: 80 });
     int(r.serves, rp + '.serves', 1, 50);
     int(r.activeMinutes, rp + '.activeMinutes', 0, 720);
@@ -85,6 +111,7 @@ export function checkPlan(p) {
         if (r.storage.freezes !== undefined && typeof r.storage.freezes !== 'boolean') err(rp + '.storage.freezes', 'must be true or false');
       }
     }
+    if (r.table !== undefined) table(r.table, rp + '.table', Array.isArray(r.ingredients) ? r.ingredients.length : 0);
     str(r.reheat, rp + '.reheat', { max: 200 });
     str(r.notes, rp + '.notes', { max: 300 });
     if (r.tags !== undefined) {
