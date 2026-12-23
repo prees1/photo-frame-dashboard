@@ -17,7 +17,8 @@ secret, and how to change, deploy and undo. No secrets or personal details are i
 
 Tabs: Today, Calendar, Meals, Weather, Photos, Routines, plus the idle (ambient) and night screens.
 Today changes with the time of day: getting out the door until 10 AM, the usual view in the day,
-dinner and tomorrow from 4 PM.
+dinner and tomorrow from 4 PM. Settings has three other layouts for it: Timeline, Week and Photo
+(`js/views/home-layouts.js`).
 
 Untouched, the frame goes back to Today after 1 minute and to the idle screen after 2. With a recipe
 or the prep steps open in Meals it stays there for 40 minutes, and holds off updates, so it doesn't

@@ -8,6 +8,8 @@
   },
   "_night": "Bedtime and wake-up, 24-hour. Between them the idle screen is a dim red clock.",
   "night": { "start": "22:00", "end": "6:30" },
+  "_dinnerTime": "Optional, 24-hour. Where dinner goes on Today's timeline layout.",
+  "dinnerTime": "18:00",
   "_transit": "Optional live TTC times on Today and the idle screen. 'stop' is the stop tag in the TTC's real-time feed, one per direction: find it in https://webservices.umoiq.com/service/publicJSONFeed?command=routeConfig&a=ttc&r=<route> (each stop's 'tag'; the 'direction' list shows which way it serves). Each entry: { \"route\": \"504\", \"stop\": \"<tag>\", \"name\": \"King\", \"toward\": \"Westbound\", \"walk\": 5 }. 'walk' is the minutes it takes to get to the stop: cars due sooner are treated as gone.",
   "transit": [],
   "_transitBoard": "Optional: the Transit tab, every route at a few nearby stops by direction (no stops, no tab). Each corner: { \"name\": \"Queen & Spadina\", \"walk\": 4, \"lines\": [ { \"toward\": \"Eastbound\", \"street\": \"Queen\", \"stop\": \"<tag>\", \"routes\": [\"501\", \"301\"] } ] }. Night routes (3xx) show in blue.",
