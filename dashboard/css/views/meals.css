@@ -59,7 +59,11 @@
 .ml-steps li { display: flex; gap: 14px; align-items: baseline; font-size: 19px; line-height: 1.4; }
 .ml-steps .num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--solid); color: var(--on-solid); display: inline-grid; place-items: center; font-size: 19px; transform: translateY(6px); }
 /* the recipe as a table: outer frame, thin rules inside */
-.ml-view { float: right; margin: 0 0 8px 16px; }
+.ml-view { float: right; display: flex; align-items: center; gap: 10px; margin: 0 0 8px 16px; }
+.ml-keep { display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--line); font-size: 16px; font-weight: 800; white-space: nowrap; }
+.ml-keep.is-on { color: var(--ink-2); }
+.ml-keep:active { transform: scale(.96); }
+.ml-keep:disabled { opacity: .5; }
 .ml-table { width: 100%; border-collapse: collapse; border: 2px solid var(--ink); font-size: 18px; line-height: 1.25; }
 .ml-table th, .ml-table td { border: 1px solid var(--mute); padding: 9px 12px; vertical-align: middle; text-align: left; }
 .ml-table th { font-weight: 400; min-width: 170px; }

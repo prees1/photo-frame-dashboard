@@ -1,0 +1,32 @@
+/* Recipes: search, tags and list (left) + the recipe card (right); the rest is meals.css. */
+.rc-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+.rc-bar { flex: none; display: flex; gap: 8px; }
+.rc-search { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 0 0 16px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 2px var(--line); }
+.rc-search svg { flex: none; }
+.rc-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; font-size: 19px; font-weight: 700; }
+.rc-search input::placeholder { color: var(--mute); font-weight: 500; opacity: 1; }
+.rc-search:focus-within { box-shadow: inset 0 0 0 3px var(--ink); }
+.rc-x { flex: none; width: 48px; height: 56px; display: grid; place-items: center; color: var(--ink-2); }
+.rc-x[hidden] { display: none; }
+.rc .ml-fold { height: 56px; }
+.rc-find { display: none; width: 64px; height: 56px; place-items: center; border-radius: 14px; background: var(--paper-2); }
+.rc-tags { flex: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.rc-tags:empty { display: none; }
+.rc-tag { max-width: 100%; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--paper-2); font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-tag.is-on { background: var(--solid); color: var(--on-solid); }
+.rc-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.rc-list .ml-item { flex: none; min-height: 60px; }
+.rc-source { margin-top: 18px; font-size: 16px; color: var(--mute); }
+.rc.is-folded .rc-bar { flex-direction: column-reverse; }
+.rc.is-folded .rc-find { display: grid; }
+.rc.is-folded .rc-search, .rc.is-folded .rc-tags, .rc.is-folded .rc-list { display: none; }
+
+/* the keys, in the recipe's place while searching */
+.ml-recipe.is-typing { display: grid; align-items: end; padding: 24px; }
+.rc-keys { display: flex; flex-direction: column; gap: 8px; }
+.rc-keys > div { display: flex; justify-content: center; gap: 8px; }
+.rc-keys button { flex: 0 1 60px; min-width: 0; height: 68px; display: grid; place-items: center; border-radius: 12px; background: var(--paper-2); font-size: 26px; font-weight: 700; }
+.rc-keys button:active { background: var(--solid); color: var(--on-solid); }
+.rc-keys .is-wide { flex-basis: 128px; font-size: 19px; }
+.rc-keys .is-space { flex-basis: 380px; font-size: 19px; color: var(--ink-2); }
+.rc-keys .is-done { background: var(--solid); color: var(--on-solid); }

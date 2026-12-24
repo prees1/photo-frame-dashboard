@@ -118,6 +118,7 @@
         "reheat": { "type": "string", "maxLength": 200 },
         "notes": { "type": "string", "maxLength": 300 },
         "tags": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 30 } },
+        "source": { "type": "string", "maxLength": 300, "description": "Where it's from: a web address, or a book or person." },
         "table": {
           "type": "object", "additionalProperties": false, "required": ["make"],
           "description": "The same recipe for the frame's table view: ingredients down the side, steps left to right, each step's cell spanning what it combines. Optional; without it the frame shows ingredients and steps.",

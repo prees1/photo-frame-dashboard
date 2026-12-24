@@ -4,7 +4,6 @@
 (function () {
   'use strict';
   var D = window.DATA;
-  var COOKING = 40 * 60; // seconds without a touch before a recipe gives way to the idle screen
   // The week list folded to a strip of dates, for a bigger recipe. Remembered on this screen.
   var FOLD_KEY = 'hq-meals-folded', folded = false;
   try { folded = localStorage.getItem(FOLD_KEY) === '1'; } catch (e) { /* ignore */ }
@@ -17,20 +16,6 @@
   }
   var V = { el: null, sel: null }; // sel: { type: 'dinner' | 'prep', day: Date }
 
-  // ------------------------------------------------------------ formatting
-  var FRACTIONS = { '0.25': '¼', '0.5': '½', '0.75': '¾', '0.33': '⅓', '0.67': '⅔' };
-  function qty(n) {
-    var whole = Math.floor(n), frac = (Math.round((n - whole) * 100) / 100).toFixed(2).replace(/0$/, '');
-    if (frac === '0.0') return String(whole);
-    if (FRACTIONS[frac]) return (whole ? whole : '') + FRACTIONS[frac];
-    return String(Math.round(n * 100) / 100);
-  }
-  function ingredient(x) {
-    if (x.text) return App.esc(x.text);
-    var amount = x.qty != null ? qty(x.qty) + (x.unit ? ' ' + x.unit : '') : '';
-    return (amount ? '<b>' + App.esc(amount) + '</b> ' : '') + App.esc(x.item) + (x.note ? '<small>, ' + App.esc(x.note) + '</small>' : '');
-  }
-  function mins(n) { return n >= 60 ? Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + (n % 60) + ' min' : '') : n + ' min'; }
   function at(day, hhmm, plusMin) {
     var p = hhmm.split(':'), d = new Date(day); d.setHours(+p[0], +p[1] + (plusMin || 0), 0, 0); return d;
   }
@@ -59,7 +44,7 @@
     if (prep) {
       html += '<button class="ml-prep' + on('prep') + (past ? ' is-past' : '') + '" data-type="prep" data-day="' + (+d) + '">' +
         App.icon('clock', 20) + '<span><b>Prep session</b><small>' + App.fmt.dayShort(d) + (prep.start ? ' · ' + App.fmt.time(at(d, prep.start)) : '') +
-        (prep.totalMinutes ? ' · ' + mins(prep.totalMinutes) : '') + '</small></span></button>';
+        (prep.totalMinutes ? ' · ' + App.recipe.mins(prep.totalMinutes) : '') + '</small></span></button>';
     }
     var sub = dn ? (dn.notes || dn.portion || (dn.recipe && dn.recipe.reheat) || '') : '';
     html += '<div class="ml-day' + (isToday ? ' is-today' : '') + (past ? ' is-past' : '') + '">' +
@@ -94,58 +79,29 @@
     }).join('');
   }
 
-  // ------------------------------------------------------------ recipe as a table
-  // Ingredients down the side, steps left to right; a step's cell spans the rows it combines
-  // (the "tabular recipe notation" of Cooking for Engineers and recipetables.com).
-  // r.table.make is the last step; its `with` holds ingredient positions and earlier steps.
-  function depth(s) {
-    return typeof s === 'number' ? 0 : 1 + Math.max.apply(null, s.with.map(depth));
-  }
-  function recipeTable(r) {
-    var rows = [], cols = depth(r.table.make);
-    // Ingredients start in column 0; a step sits right after its deepest input. Both reach to
-    // `end`, the column of the step that uses them.
-    function add(s, end) {
-      var first = rows.length;
-      if (typeof s === 'number') {
-        rows.push(['<th scope="row" colspan="' + end + '">' + ingredient(r.ingredients[s]) + '</th>']);
-        return;
-      }
-      var col = depth(s);
-      s.with.forEach(function (x) { add(x, col); });
-      rows[first].push('<td rowspan="' + (rows.length - first) + '" colspan="' + (end - col) + '">' + App.esc(s.do) + '</td>');
-    }
-    add(r.table.make, cols + 1);
-    return '<table class="ml-table">' +
-      (r.table.before || []).map(function (x) { return '<tr><td class="is-before" colspan="' + (cols + 1) + '">' + App.esc(x) + '</td></tr>'; }).join('') +
-      rows.map(function (cells) { return '<tr>' + cells.join('') + '</tr>'; }).join('') + '</table>';
-  }
-
   // ------------------------------------------------------------ right column
-  function box(icon, title, text, cls) {
-    return '<div class="ml-reheat' + (cls ? ' ' + cls : '') + '">' + App.icon(icon, 24) + '<div><b>' + title + '</b><span>' + App.esc(text) + '</span></div></div>';
+  // Keep this one in the recipe library, or open it there.
+  function keepButton(dn) {
+    if (App.library.by[dn.recipeId]) return '<button class="ml-keep is-on" data-open-recipe="' + dn.recipeId + '">' + App.icon('check', 22) + 'In Recipes</button>';
+    if (!App.library.checked) return ''; // the library hasn't answered: don't offer what may be there
+    return '<button class="ml-keep" data-keep="' + dn.recipeId + '" data-week="' + dn.week + '">' + App.icon('book', 22) + 'Save recipe</button>';
+  }
+  function keep(b) {
+    b.disabled = true;
+    App.saveRecipe(b.dataset.week, b.dataset.keep).then(function () { App.toast('Saved to Recipes', { icon: 'check', ms: 2500 }); })
+      .catch(function () { b.disabled = false; App.toast('Couldn’t save it. Try again in a minute.', { icon: 'alert' }); });
   }
   function dinnerCard(d) {
     var dn = App.dinnerOn(d);
     if (!dn) return '<div class="ml-empty serif"><div>' + (App.planned(d) ? 'No dinner planned' : 'Nothing planned') + '<br><i>for ' + App.fmt.rel(d).toLowerCase() + '.</i></div></div>';
     var r = dn.recipe, warn = App.fridgeWarning(dn);
-    var facts = r ? [
-      r.serves ? '<span>' + App.icon('person', 22) + '<b>' + r.serves + '</b> servings</span>' : '',
-      r.totalMinutes ? '<span>' + App.icon('clock', 22) + '<b>' + mins(r.totalMinutes) + '</b>' + (r.activeMinutes != null ? ' · ' + mins(r.activeMinutes) + ' hands-on' : '') + '</span>' : '',
-      r.storage && r.storage.fridgeDays != null ? '<span>' + App.icon('box', 22) + 'Keeps <b>' + r.storage.fridgeDays + ' days</b>' + (r.storage.freezes ? ' · freezes' : '') + '</span>' : ''
-    ].join('') : '';
-    return (r && r.table ? '<div class="ml-view">' + App.recipeViewSwitch() + '</div>' : '') + '<div class="label">' + App.fmt.rel(d) + ' · Dinner</div>' +
+    return (r ? '<div class="ml-view">' + (r.table ? App.recipeViewSwitch() : '') + keepButton(dn) + '</div>' : '') + '<div class="label">' + App.fmt.rel(d) + ' · Dinner</div>' +
       '<h1 class="ml-title serif">' + App.esc(dn.name) + '</h1>' +
-      (facts ? '<div class="ml-facts">' + facts + '</div>' : '') +
-      '<div class="ml-boxes">' + (warn ? box('bell', 'Storage', warn, 'ml-reheat--warn') : '') +
-      (r && r.reheat ? box('bolt', 'Reheat', r.reheat) : '') +
-      (dn.notes || dn.portion ? box('star', 'Note', [dn.notes, dn.portion].filter(Boolean).join(' · '), 'ml-reheat--note') : '') + '</div>' +
-      (r ? (r.table && App.recipeView() === 'table' ? recipeTable(r) : '<div class="ml-cols">' +
-        '<section><div class="label">Ingredients</div><ul class="ml-ing">' + r.ingredients.map(function (x) { return '<li><i></i><span>' + ingredient(x) + '</span></li>'; }).join('') + '</ul></section>' +
-        '<section><div class="label">Method</div><ol class="ml-steps">' + r.steps.map(function (x, i) {
-          return '<li><b class="num">' + (i + 1) + '</b><span>' + App.esc(x) + '</span></li>';
-        }).join('') + '</ol></section></div>') +
-        (r.notes ? '<div class="ml-notes serif">“' + App.esc(r.notes) + '”</div>' : '')
+      (r ? App.recipe.facts(r) : '') +
+      '<div class="ml-boxes">' + (warn ? App.recipe.box('bell', 'Storage', warn, 'ml-reheat--warn') : '') +
+      (r && r.reheat ? App.recipe.box('bolt', 'Reheat', r.reheat) : '') +
+      (dn.notes || dn.portion ? App.recipe.box('star', 'Note', [dn.notes, dn.portion].filter(Boolean).join(' · '), 'ml-reheat--note') : '') + '</div>' +
+      (r ? App.recipe.body(r)
         : '<div class="ml-norecipe serif"><i>No recipe for this one.</i></div>');
   }
   function prepCard(d) {
@@ -157,7 +113,7 @@
     return '<div class="label">' + App.fmt.rel(d) + (p.start ? ' · ' + App.fmt.time(at(d, p.start)) : '') + '</div>' +
       '<h1 class="ml-title serif">Prep session</h1>' +
       '<div class="ml-facts">' +
-      (p.totalMinutes ? '<span>' + App.icon('clock', 22) + '<b>' + mins(p.totalMinutes) + '</b></span>' : '') +
+      (p.totalMinutes ? '<span>' + App.icon('clock', 22) + '<b>' + App.recipe.mins(p.totalMinutes) + '</b></span>' : '') +
       (Object.keys(names).length ? '<span>' + App.icon('utensils', 22) + App.esc(Object.keys(names).join(', ')) + '</span>' : '') +
       '</div>' +
       '<ol class="ml-steps ml-prep-steps">' + p.steps.map(function (s, i) {
@@ -195,6 +151,10 @@
         el.addEventListener('click', function (e) {
           var v = e.target.closest('[data-recipe-view]');
           if (v) { App.setRecipeView(v.dataset.recipeView); return; }
+          var k = e.target.closest('[data-keep]');
+          if (k) { keep(k); return; }
+          var o = e.target.closest('[data-open-recipe]');
+          if (o) { App.go('recipes', { rerender: true, id: o.dataset.openRecipe }); return; }
           if (e.target.closest('[data-fold]')) { setFolded(!folded); render(true); return; }
           var t = e.target.closest('[data-type]');
           if (!t) return;
@@ -211,12 +171,13 @@
     // Cooking: with a recipe or the prep steps open, the screen stays put much longer.
     hold: function () {
       if (!V.sel) return 0;
-      if (V.sel.type === 'prep' && App.prepOn(V.sel.day)) return COOKING;
+      if (V.sel.type === 'prep' && App.prepOn(V.sel.day)) return App.recipe.COOKING;
       var dn = App.dinnerOn(V.sel.day);
-      return dn && dn.recipe ? COOKING : 0;
+      return dn && dn.recipe ? App.recipe.COOKING : 0;
     },
     resume: function () { enter(); render(); }
   });
+  App.on('recipes', function () { if (V.el && V.el.firstChild) render(true); });
   App.on('minute', function (n) {
     if (n.getHours() === 0 && n.getMinutes() === 0 && V.el) {
       if (App.current !== 'meals') enter(); // don't swap a recipe that's open

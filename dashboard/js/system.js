@@ -55,7 +55,7 @@
       if (k === 'a') App.setMode('ambient');
       if (k === 'n') App.setMode('night');
       if (k === 'escape') { close(); App.closeSheet(); }
-      var views = ['home', 'calendar', 'meals', 'weather', 'photos', 'routines'];
+      var views = ['home', 'calendar', 'meals', 'weather', 'photos', 'routines', 'recipes'];
       if (k >= '1' && k <= String(views.length)) App.go(views[+k - 1]);
     });
   });
