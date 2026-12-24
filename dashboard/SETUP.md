@@ -9,23 +9,28 @@ secret, and how to change, deploy and undo. No secrets or personal details are i
 | Piece | Where |
 |---|---|
 | Dashboard pages | `index.html`, `js/`, `css/` (one file per tab in `js/views/` and `css/views/`) |
-| Worker (serves the page, keeps secrets) | `worker/index.js`; `calendar.js`, `photos.js`, `plan.js`, `route.js` |
+| Worker (serves the page, keeps secrets) | `worker/index.js`; `calendar.js`, `library.js`, `photos.js`, `plan.js`, `recipe.js`, `route.js` |
 | Your family's settings | `public/family.json` (git-ignored). Start from `public/family.example.json`, which documents every field |
 | Meal plans | Cloudflare KV `MEAL_PLANS`, written by the meal-planning agent: see `worker/MEAL-PLAN-API.md` |
+| Recipe library | The same KV store, its own `recipe:` records: see `worker/RECIPES-API.md` |
 | Frame app | `kiosk/` (see `kiosk/README.md`) |
 | What the frame's browser can do | `../docs/building-for-the-frame.md` |
 
-Tabs: Today, Calendar, Meals, Weather, Photos, Routines, plus the idle (ambient) and night screens.
+Tabs: Today, Calendar, Meals, Recipes, Weather, Photos, Routines, plus the idle (ambient) and night screens.
 Today changes with the time of day: getting out the door until 10 AM, the usual view in the day,
 dinner and tomorrow from 4 PM. Settings has three other layouts for it: Timeline, Week and Photo
 (`js/views/home-layouts.js`).
 
 Untouched, the frame goes back to Today after 1 minute and to the idle screen after 2. With a recipe
-or the prep steps open in Meals it stays there for 40 minutes, and holds off updates, so it doesn't
-need a touch while cooking (`COOKING` in `js/views/meals.js`). Recipes show as steps or as a table
+or the prep steps open in Meals or Recipes it stays there for 40 minutes, and holds off updates, so it doesn't
+need a touch while cooking (`COOKING` in `js/recipe-card.js`). Recipes show as steps or as a table
 (Settings, or the switch on the recipe);
 the arrow above the week folds it to a strip of dates for a bigger recipe; the table needs `table` in the plan, see
 `worker/MEAL-PLAN-API.md`.
+
+Recipes is the whole library, kept apart from the weekly plans: search by name, ingredient or tag. Add
+to it with "Save recipe" on a dinner in Meals, or through the API. The frame keeps a copy, so it works
+offline (`js/library.js`).
 
 ## Data sources
 
@@ -33,6 +38,7 @@ the arrow above the week folds it to a strip of dates for a bigger recipe; the t
 |---|---|---|
 | Calendar | your calendar's `.ics` subscription, through the Worker | `CALENDAR_FEEDS` secret |
 | Dinners | KV, put there by the meal-planning agent | `PLAN_TOKEN` secret |
+| Recipes | KV, saved from Meals or put there through `/api/recipes` | `PLAN_TOKEN` secret for the API |
 | Photos | Google Photos shared albums, through the Worker | `PHOTO_ALBUMS` secret |
 | Weather, UV, sunrise, air quality | Open-Meteo, straight from the frame | nothing (free, no key) |
 | Weather alerts | Environment Canada (MSC GeoMet), straight from the frame every 5 minutes; Canada only | nothing (free, no key) |
@@ -48,7 +54,7 @@ Set on the Worker with `npx wrangler secret put <NAME>`; never in git.
 |---|---|
 | `ACCESS_KEY` | long random string; the dashboard lives at `https://<worker>/<ACCESS_KEY>/` |
 | `CALENDAR_FEEDS` | the calendar's `.ics` subscription link |
-| `PLAN_TOKEN` | the meal-planning agent's token (writes plans, can't open the dashboard) |
+| `PLAN_TOKEN` | the meal-planning agent's token (writes plans and recipes, can't open the dashboard) |
 | `PHOTO_ALBUMS` | Google Photos shared-album links, space-separated |
 | `GOOGLE_MAPS_KEY` | Google Maps Platform key, restricted to the Routes API |
 
@@ -60,7 +66,7 @@ Local copies, all git-ignored, in this folder:
 | `.plan-token` | the `PLAN_TOKEN` |
 | `.photo-albums` | the album links |
 | `.google-maps-key` | the Maps key |
-| `.dev-worker` | the full dashboard address, so `npm run dev` can borrow the live calendar, meals, photos and routes |
+| `.dev-worker` | the full dashboard address, so `npm run dev` can borrow the live calendar, meals, recipes, photos and routes |
 | `public/family.json` | your settings: location, night hours, stops, commutes, routines |
 
 To change a secret: `Get-Content .google-maps-key | npx wrangler secret put GOOGLE_MAPS_KEY`
@@ -145,7 +151,8 @@ Access sits in front of the whole `workers.dev` address, on top of the `ACCESS_K
   send several stored credentials in one request). A second Access application covers just that
   path, host `home-dashboard.<subdomain>.workers.dev`, path `api/meal-plan`, with one policy:
   **Bypass**, include **Everyone**. Put that policy on this application, not the main one: on the
-  main one it switches Access off for the whole site. Policy changes take about a minute to apply.
+  main one it switches Access off for the whole site. For the recipe API, add the path `api/recipes`
+  to that same application. Policy changes take about a minute to apply.
 - **Undo:** disable Access on the same settings page. Revoke a token under Service auth.
 
 ### The frame (MQQC/SciShion P200, Android 6)

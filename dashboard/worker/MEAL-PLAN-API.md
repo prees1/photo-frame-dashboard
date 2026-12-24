@@ -12,7 +12,7 @@ week to the Worker; the frame shows it within 5 minutes. Nothing is redeployed.
 | Cloudflare Access | Not needed: `/api/meal-plan` has its own Access application with a Bypass policy, so the Bearer token is the only check. If you get a 302 to a sign-in page, that bypass is missing (see SETUP.md) |
 | Body | `Content-Type: application/json`, at most 256 KB |
 
-`PLAN_TOKEN` is a Worker secret. It only reads and writes meal plans: it can't open the dashboard
+`PLAN_TOKEN` is a Worker secret. It only reads and writes meal plans and recipes: it can't open the dashboard
 or the calendar. Keep it in the agent's secret store, never in a prompt, log or repository.
 
 ## The plan format
@@ -43,6 +43,9 @@ or the calendar. Keep it in the agent's secret store, never in a prompt, log or 
     "make": { "do": "Roast 12–14 min", "with": [{ "do": "Brush on", "with": [0, { "do": "Whisk", "with": [1, 2] }] }, 3] }
   }
   ```
+- **Recipe library.** A plan's recipes are only for that week. To keep one for good, use the separate
+  [recipe library API](RECIPES-API.md); reuse its ids in plans. `source` on a recipe says where it's
+  from.
 - **Prep session** (`prep`) is optional. Include it only when the week has a batch-prep session;
   the frame then shows it on that day, with its steps and their clock times if `start` is given.
 - **Dates** are in the household's time zone (America/Toronto). `weekStart` is the plan's id;

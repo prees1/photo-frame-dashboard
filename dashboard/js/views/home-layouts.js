@@ -16,6 +16,11 @@
       '<span class="serif">' + App.fmt.day(n) + '<br>' + App.fmt.month(n) + ' ' + n.getDate() + '</span></div>';
   }
   function hiLo(d) { return '<span class="hl-hl num"><small>High</small>' + d.hi + '°<small>Low</small>' + d.lo + '°</span>'; }
+  // Today's weather, large, with the alert or forecast line under it.
+  function weather() {
+    var w = App.weatherNow();
+    return '<div class="hl-right"><div class="hl-now" data-go="weather">' + App.wxIcon(w.cond, 56) + '<b class="num">' + w.temp + '°</b>' + hiLo(w) + '</div>' + say() + '</div>';
+  }
   // The current alert, or the one-line forecast.
   function say() {
     var al = App.alerts(), w = App.weatherNow();
@@ -100,10 +105,10 @@
 
   L.timeline = {
     html: function (parts) {
-      var now = App.now(), today = App.dayStart(now), w = App.weatherNow(), evening = parts.phase() === 'evening';
+      var now = App.now(), today = App.dayStart(now), evening = parts.phase() === 'evening';
       var go = parts.commutes(), stops = cars(2);
       var ad = App.allDayOn(today).filter(keep).concat(App.timedOn(today).filter(function (e) { return keep(e) && multiDay(e) && e.end > now; }));
-      return '<div class="hl-top">' + clock() + '<div class="hl-right"><div class="hl-now" data-go="weather">' + App.wxIcon(w.cond, 56) + '<b class="num">' + w.temp + '°</b>' + hiLo(w) + '</div>' + say() + '</div></div>' + go +
+      return '<div class="hl-top">' + clock() + weather() + '</div>' + go +
         '<div class="tl card"><div class="tl-head"><span class="label">Your day</span><span class="tl-ad">' + ad.slice(0, 3).map(function (e) {
           return '<button class="h-sum-chip" data-ev="' + e.id + '">' + App.esc(e.title) + (e.allDay ? '' : e.start > now ? ' · from ' + App.fmt.time(e.start) : ' · ' + App.untilText(e)) + '</button>';
         }).join('') + (ad.length > 3 ? '<button class="hl-more" data-day="' + (+today) + '">+' + (ad.length - 3) + '</button>' : '') + '</span></div><div class="tl-body"></div></div>' +
@@ -156,7 +161,7 @@
 
   // ------------------------------------------------------------ week board
   function column(day, i, evening) {
-    var isToday = i === 0, wx = dayWx(day), w = App.weatherNow(), hol = App.holiday(day), prep = App.prepOn(day), dn = App.dinnerOn(day);
+    var isToday = i === 0, wx = dayWx(day), hol = App.holiday(day), prep = App.prepOn(day), dn = App.dinnerOn(day);
     var warn = App.fridgeWarning(dn), cook = isToday && dn ? fresh(dn) : 0, rows = '';
     if (isToday && bins()) rows += '<div class="wb-ev is-bins"><small>Bins out tonight</small><b>' + bins() + '</b></div>';
     // Today: what has a time first, then what's on all day or runs on.
@@ -169,7 +174,7 @@
     if (prep) rows += '<button class="wb-ev is-prep" data-meal-day="' + (+day) + '" data-meal-type="prep"><small>' + (prep.start ? App.fmt.time(hm(day, +prep.start.split(':')[0] + prep.start.split(':')[1] / 60)) : 'Any time') + '</small><b>Prep session</b></button>';
     return '<div class="wb-col' + (isToday ? ' is-today' : '') + '">' +
       '<div class="wb-h" data-day="' + (+day) + '"><b>' + (isToday ? 'Today' : App.fmt.dayShort(day)) + '</b><span class="num">' + day.getDate() + '</span></div>' +
-      '<div class="wb-wx" data-go="weather">' + (isToday ? App.icon(w.cond, 50) + '<b class="num">' + w.temp + '°</b>' : wx ? App.wxIcon(wx.c, 38) : '') +
+      '<div class="wb-wx" data-go="weather">' + (wx ? isToday ? App.icon(wx.c, 38) : App.wxIcon(wx.c, 38) : '') +
       (wx ? '<span class="num">' + wx.hi + '° <i>' + wx.lo + '°</i></span>' : '') + '</div>' +
       (hol ? '<b class="h-ag-hol">' + App.esc(hol) + '</b>' : '') +
       '<div class="wb-list" data-of="' + (+day) + '">' + (rows || '<i class="serif wb-free">Nothing on</i>') + '</div>' + leaving(day, evening) +
@@ -179,7 +184,7 @@
   L.week = {
     html: function (parts) {
       var today = App.dayStart(App.now()), evening = parts.phase() === 'evening', stops = cars(3);
-      return '<div class="hl-top">' + clock() + '<div class="hl-right">' + say() + (stops ? '<div class="wb-cars">' + stops + '</div>' : '') + '</div></div>' + parts.commutes() +
+      return '<div class="hl-top">' + clock() + (stops ? '<div class="wb-cars">' + stops + '</div>' : '') + weather() + '</div>' + parts.commutes() +
         '<div class="wb" style="' + App.calStyle() + '">' + [0, 1, 2, 3, 4].map(function (i) { return column(App.addDays(today, i), i, evening); }).join('') + '</div>';
     },
     // What doesn't fit in a day becomes "+N more".

@@ -4,20 +4,24 @@
 //   /<key>/            the dashboard (static files from dist/)
 //   /<key>/calendar    live events from your calendar, as JSON
 //   /<key>/meals       the dinner plans around today, as JSON
+//   /<key>/recipes     the recipe library (library.js); POST copies one there from a weekly plan
 //   /<key>/photos      the photos in your Google Photos shared albums, as JSON
 //   /<key>/route       POST: driving time with live traffic, or a streetcar/bus ride time (route.js)
 // The meal-planning agent writes plans through /api/meal-plan with its own token (see
-// MEAL-PLAN-API.md). Any other path answers 404.
+// MEAL-PLAN-API.md), and reads and writes the recipe library through /api/recipes with the same one
+// (see RECIPES-API.md). Any other path answers 404.
 //
 // Secrets (set with `npx wrangler secret put <NAME>`, never committed):
 //   ACCESS_KEY       a long random string; part of the dashboard's address
 //   CALENDAR_FEEDS   your calendar's iCalendar (.ics) subscription URL
-//   PLAN_TOKEN       the meal-planning agent's token (write plans; can't open the dashboard)
+//   PLAN_TOKEN       the meal-planning agent's token (write plans and recipes; can't open the dashboard)
 //   PHOTO_ALBUMS     Google Photos shared-album links (link sharing on), space-separated
 //   GOOGLE_MAPS_KEY  optional: a Google Maps Platform key with the Routes API, for commute times
-// Storage: KV namespace MEAL_PLANS, one key per plan: "plan:<weekStart>".
+// Storage: KV namespace MEAL_PLANS, one key per plan ("plan:<weekStart>") and one per library
+// recipe ("recipe:<id>"). Neither touches the other.
 import { eventsFromIcs } from './calendar.js';
 import { checkPlan } from './plan.js';
+import { libraryApi, libraryForFrame, saveFromPlan } from './library.js';
 import { albumLinks, fetchAlbum } from './photos.js';
 import { checkRouteBody, route } from './route.js';
 import SCHEMA from './meal-plan.schema.json';
@@ -185,6 +189,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api/meal-plan' || url.pathname.startsWith('/api/meal-plan/')) return mealPlanApi(request, env, url);
+    if (url.pathname === '/api/recipes' || url.pathname.startsWith('/api/recipes/')) {
+      if (!(await tokenOk(request, env))) return json({ ok: false, error: 'Missing or wrong token. Send Authorization: Bearer <PLAN_TOKEN>.' }, 401);
+      return libraryApi(request, env, url, json);
+    }
     const key = env.ACCESS_KEY;
     if (!key || key.length < 16) return new Response('Set the ACCESS_KEY secret (16+ characters).', { status: 503 });
 
@@ -200,6 +208,7 @@ export default {
     }
     if (rest === '/calendar') return withHeaders(await calendar(env, ctx));
     if (rest === '/meals') return withHeaders(await meals(env));
+    if (rest === '/recipes') return withHeaders(await (request.method === 'POST' ? saveFromPlan(request, env, json) : libraryForFrame(env, url, json)));
     if (rest === '/photos') return withHeaders(await photos(env, ctx));
     if (rest === '/route' && request.method === 'POST') {
       const text = await request.text();

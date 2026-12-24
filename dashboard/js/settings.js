@@ -36,7 +36,7 @@
   App.setRecipeView = function (id) {
     view = id;
     try { localStorage.setItem(VIEW_KEY, id); } catch (e) { /* ignore */ }
-    if (App.current === 'meals') App.rerender();
+    if (App.current === 'meals' || App.current === 'recipes') App.rerender();
   };
 
   function recipeRow() {

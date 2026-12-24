@@ -9,6 +9,7 @@ window.DATA = (function () {
     events: [], // { id, title, start, end, allDay, loc, notes, travel }
     // Dinner plans (js/mealplan.js): newest week first, plus lookups by YYYY-MM-DD.
     plans: [],
+    recipes: [], // the recipe library, ready to search (js/library.js)
     dinners: {},
     dinnerTime: 18, // family.json "dinnerTime", in hours
     preps: {},

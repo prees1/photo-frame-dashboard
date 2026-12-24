@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 // `npm run dev` can show the live calendar and meal plans: put the dashboard's private URL
 // (https://<worker>/<ACCESS_KEY>/) in .dev-worker (git-ignored) and the dev server forwards
-// /calendar, /meals and /photos to it. Without the file, the page falls back to the example data.
+// /calendar, /meals, /recipes and /photos to it. Without the file, the page falls back to the example data.
 const devWorkerFile = new URL('./.dev-worker', import.meta.url);
 const devWorker = existsSync(devWorkerFile) ? readFileSync(devWorkerFile, 'utf8').trim().replace(/\/?$/, '/') : '';
 // Behind Cloudflare Access, the proxy also needs a service token: .access-service-token
@@ -15,8 +15,9 @@ const accessHeaders = accessId && accessSecret
 const proxy = {};
 if (devWorker) {
   const target = new URL(devWorker);
-  for (const path of ['/calendar', '/meals', '/photos', '/route']) {
-    proxy[path] = { target: target.origin, changeOrigin: true, headers: accessHeaders, rewrite: () => target.pathname + path.slice(1) };
+  // '^…' is a pattern: only /recipes itself, with its ?ids=.
+  for (const path of ['/calendar', '/meals', '/photos', '/route', '^/recipes(\\?.*)?$']) {
+    proxy[path] = { target: target.origin, changeOrigin: true, headers: accessHeaders, rewrite: (p) => target.pathname + p.slice(1) };
   }
 }
 
